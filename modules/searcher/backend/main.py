@@ -67,7 +67,7 @@ class SearchRequest(BaseModel):
     use_vector: bool = True
     include_detail_items: bool = False
     # 질의가 찾는 시점(2025, 2025-03, 2023~2025). 있으면 질의 문자열의 기간 해석보다 앞서 period_fit·재순위·scope_check에 쓴다.
-    time_range: str | None = Field(default=None, pattern=r"^\d{4}(-?\d{2})?(~\d{4}(-?\d{2})?)?$")
+    time_range: str | None = Field(default=None, pattern=r"^\d{4}(-?\d{2}|-?[QqHh][1-4])?(~\d{4}(-?\d{2}|-?[QqHh][1-4])?)?$")
     # 질의 지역의 닫힌 문서 목록(region_inventory)의 쪽. 순위로 자르지 않고 service_id 순으로 나눈다.
     # 비우면 시군구는 첫 쪽, 시도는 수와 하위 시군구별 건수만 준다(문서 목록은 offset을 명시해야 받는다).
     region_inventory_offset: int | None = Field(default=None, ge=0)

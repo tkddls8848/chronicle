@@ -1580,6 +1580,39 @@ def test_unfiltered_parameter_needs_multiple_observed_values(values, warning):
     assert bool(result.summary.get("unfiltered_params")) is warning
 
 
+@pytest.mark.parametrize("case", ["match_one_page", "fields_only", "two_pages", "not_watched", "column_missing"])
+def test_watched_column_order_is_read_before_row_selection(case):
+    """거르기·열 줄이기와 상관없이 지켜볼 열의 첫 출현 순서를 거르기 전 전체 응답에서 센다(반대: 지켜보지 않으면 안 싣는다)."""
+    from dataclasses import replace
+    kinds = ["ITEM", "A", "A", "B", "ITEM", "C"]
+    rows = [{"OBJ_ID": kind, "ITM_ID": f"c{n}"} for n, kind in enumerate(kinds)]
+    if case == "column_missing":
+        rows[3] = {"ITM_ID": "x"}
+
+    def reply(request):
+        page = int(request.url.params["pageNo"])
+        window = rows[(page - 1) * 3:page * 3] if case == "two_pages" else rows
+        return httpx.Response(200, json={"items": window, "totalCount": len(rows)})
+
+    api = caller(reply, document=simple_document())
+    selection = {"match_one_page": RowSelection.build({"ITM_ID": "c1"}, None),
+                 "fields_only": RowSelection.build(None, ["ITM_ID"]),
+                 "two_pages": RowSelection.build({"ITM_ID": "c1"}, ["ITM_ID"]),
+                 "not_watched": RowSelection.build({"ITM_ID": "c1"}, None),
+                 "column_missing": RowSelection.build({"ITM_ID": "c1"}, None)}[case]
+    if case != "not_watched":
+        selection = replace(selection, watch="OBJ_ID")
+    result = run(api.call("openapi_new:15000001", "getList", {"pageNo": "1", "numOfRows": "3"}, selection,
+                          max_pages=2 if case == "two_pages" else None))
+    if case == "not_watched":
+        assert "watched_values" not in result.summary
+    elif case == "column_missing":
+        assert "watched_values" not in result.summary
+    else:
+        assert result.summary["watched_values"] == ["ITEM", "A", "B", "C"]
+        assert len(result.rows) == (6 if case == "fields_only" else 1)
+
+
 @pytest.mark.parametrize("count,members", [(34, 1), (48, 1), (8, 2)])
 def test_automatic_comparison_groups_skip_singletons_and_share_axes(count, members):
     from dataportal_search.mcp.publicapi.summaries import _summarize_for

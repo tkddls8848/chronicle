@@ -8,12 +8,12 @@ import calendar
 import hashlib
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 STATUSES = ("ok", "no_data", "failed")
 MAX_FIELDS = 8      # 크롤러가 한 항목에 붙이는 필드 상한과 같다
-PERIOD_FITS = ("covers", "ends_before", "starts_after", "unknown")
+PERIOD_FITS = ("covers", "partial", "coarser_cycle", "ends_before", "starts_after", "unknown")
 
 # 시점 값의 모양: 연, 연월, 연월일, 연 n/m(분기·반기 등 m이 12의 약수). 모양만 보며 필드 이름은 보지 않는다.
 _YEAR = r"(1[89]\d{2}|2[01]\d{2})"
@@ -168,14 +168,46 @@ def bind(rows, enrichments):
     return coverage
 
 
-def fit(periods, requested):
-    """요청 기간(`{"start": ISO일, "end": ISO일}`)과 표의 수록 기간 관계: covers/ends_before/starts_after/unknown.
+# 요청 단위와 표 주기 단위의 굵기(작을수록 잘다). 표 주기가 요청 단위보다 굵으면 그 시점 값은 그 표에 없다.
+UNIT_RANK = {"day": 0, "month": 1, "quarter": 2, "half": 3, "year": 4}
+_CYCLE_UNIT = {"일": "day", "월": "month", "분기": "quarter", "반기": "half", "년": "year"}
+_MULTI_YEAR = re.compile(r"[2-9]\d?\s*년")
 
-    covers는 요청 전체가 어느 한 기간 행 안에 든 경우, ends_before·starts_after는 모든 행이 요청보다 먼저 끝나거나 나중에 시작하는 경우다.
-    일부만 겹치거나 행마다 갈리면 unknown이다. 수록 기간이 비었거나 없으면 unknown이다.
+
+def cycle_unit(label, end=""):
+    """수록주기 표기의 단위. 모르는 표기(부정기 등)는 None. 표기가 비었으면 끝 시점 모양이 년보다 잘 때만 그 단위(잘다는 증거)."""
+    label = str(label or "").strip()
+    if label:
+        return "year" if _MULTI_YEAR.fullmatch(label) else _CYCLE_UNIT.get(label)
+    match = _POINT.fullmatch(str(end).strip())
+    if not match:
+        return None
+    nth, of = match.group(4), match.group(5)
+    shape = ({2: "half", 4: "quarter", 12: "month"}.get(int(of)) if nth else
+             "day" if match.group(3) else "month" if match.group(2) else "year")
+    return shape if shape != "year" else None
+
+
+def _gate(row, rank):
+    """요청 단위(rank)에 이 행의 주기가 쓸 만한가: ok / coarser(표가 더 굵다) / unsure(주기를 모른다). rank가 없으면 보지 않는다."""
+    if rank is None:
+        return "ok"
+    unit = cycle_unit(row.get("cycle"), row.get("end", ""))
+    if unit is None:
+        return "ok" if rank >= UNIT_RANK["year"] else "unsure"
+    return "ok" if UNIT_RANK[unit] <= rank else "coarser"
+
+
+def fit_facts(periods, requested):
+    """요청 기간(`{"start": ISO일, "end": ISO일, "precision"?}`)과 표의 수록 기간 관계와 덧붙일 사실.
+
+    period_fit: covers(요청 전체가 주기가 맞는 한 행 안) · partial(일부만 덮음, 덮는 끝 covered_until·덮는 시작 covered_from을 함께) ·
+    coarser_cycle(기간은 맞지만 표 주기가 요청 단위보다 굵다: 연 주기 표에 분기 요청 등) · ends_before·starts_after(모든 행이 요청 밖) ·
+    unknown(행이 갈리거나 주기를 몰라 판정 불가, 수록 기간이 없거나 비었을 때). precision이 없는 요청은 주기를 보지 않는다.
     """
     want = date.fromisoformat(requested["start"]), date.fromisoformat(requested["end"])
-    relations = set()
+    rank = UNIT_RANK.get(requested.get("precision"))
+    usable, coarse, unsure, relations = [], [], [], set()
     for row in periods or []:
         first, last = _point(row["start"]), _point(row["end"])
         if not first or not last:
@@ -184,8 +216,37 @@ def fit(periods, requested):
             relations.add("starts_after")
         elif want[0] > last[1]:
             relations.add("ends_before")
-        elif first[0] <= want[0] and want[1] <= last[1]:
-            return "covers"
         else:
-            relations.add("unknown")
-    return relations.pop() if len(relations) == 1 else "unknown"
+            gate = _gate(row, rank)
+            {"ok": usable, "coarser": coarse, "unsure": unsure}[gate].append((row, first[0], last[1]))
+    contains = lambda found: [f for f in found if f[1] <= want[0] and want[1] <= f[2]]
+    if contains(usable):
+        return "covers", {}
+    if contains(unsure):
+        return "unknown", {}
+    if usable:
+        merged = []
+        for _, low, high in sorted(usable, key=lambda f: f[1]):
+            if merged and low <= merged[-1][1] + timedelta(days=1):
+                merged[-1][1] = max(merged[-1][1], high)
+            else:
+                merged.append([low, high])
+        if any(low <= want[0] and want[1] <= high for low, high in merged):
+            return "unknown", {}      # 한 행은 못 덮고 이어 붙인 행들이 덮는다: 값 호출로 확인
+        facts = {}
+        latest = max(usable, key=lambda f: f[2])
+        earliest = min(usable, key=lambda f: f[1])
+        if latest[2] < want[1]:
+            facts["covered_until"] = latest[0]["end"]
+        if earliest[1] > want[0]:
+            facts["covered_from"] = earliest[0]["start"]
+        return "partial", facts
+    if unsure:
+        return "unknown", {}
+    if coarse:
+        return "coarser_cycle", {}
+    return (relations.pop() if len(relations) == 1 else "unknown"), {}
+
+
+def fit(periods, requested):
+    return fit_facts(periods, requested)[0]

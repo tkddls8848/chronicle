@@ -34,6 +34,8 @@ class RowSelection:
     fields: tuple[str, ...] = ()
     date_fields: frozenset[str] = frozenset()
     resolved_fields: tuple[tuple[str, str], ...] = ()
+    # 거르기·열 줄이기 전 전체 응답에서 첫 출현 순서를 셀 열 이름. 조건이 아니라 관찰이라 bool·describe에 들지 않는다.
+    watch: str = ""
 
     @classmethod
     def build(cls, match: dict[str, str] | None, fields: list[str] | None) -> "RowSelection":
@@ -121,6 +123,19 @@ class RowSelection:
                 if text and text not in values:
                     values.append(text)
         return {name: values for name, values in found.items() if values}
+
+    def watched(self, rows: list[dict]) -> list[str] | None:
+        """watch 열의 서로 다른 값을 첫 출현 순서로(최대 64개). 열이 없는 행이 있으면 믿을 수 없어 None."""
+        if not self.watch:
+            return None
+        found: list[str] = []
+        for row in rows:
+            if not isinstance(row, dict) or self.watch not in row:
+                return None
+            value = str(row[self.watch]).strip()
+            if value and value not in found and len(found) < 64:
+                found.append(value)
+        return found
 
     def describe(self) -> dict:
         found: dict = {}

@@ -13,7 +13,7 @@ from .region_inventory_projection import REGION_INVENTORY_PAGE, project_region_i
 
 # 같은 이름이 가장 많은 구(중구·동구·서구·남구·북구)도 한 번에 모두 낸다. 넘으면 resolution.more로 알린다.
 REGION_LOOKUP_LIMIT = 10
-_PERIOD_ARGUMENT = re.compile(r"\d{4}(-?\d{2})?(~\d{4}(-?\d{2})?)?")
+_PERIOD_ARGUMENT = re.compile(r"\d{4}(-?\d{2}|-?[QqHh][1-4])?(~\d{4}(-?\d{2}|-?[QqHh][1-4])?)?")
 REGION_CODE_SYSTEMS = ("sigungu5", "bjd10", "bjdong5", "sido", "kma_grid", "latlon", "name")
 
 
@@ -78,11 +78,11 @@ def register_search_tools(mcp: Any, api: Any) -> None:
         guidance_candidate가 있으면 검색 순위와 구별한 일반 안내 문서 후보이며, 관련 여부는 본문 확인이 필요하다.
         detail_items는 기본 켜짐인 제목 낱말 검색이라 놓칠 수 있으며, 수집 중인 detail_items_status.collecting_lists와 partial:true 카드에 없다고 자료가 없다고 판단하지 말고 해당 문서의 목록 연산으로 직접 찾는다.
         같은 분류의 다른 항목은 sibling_call 또는 classification_paths의 id로 해당 문서의 목록 연산을 부른다.
-        카드의 period는 표의 수록 기간(주기·시작·끝, period_as_of 시점 확인)이고 빈 목록은 자료 없음 확인, 칸이 없으면 미확인이다. 질의에 연도가 있으면 period_fit(covers·ends_before·starts_after·unknown)이 붙는다.
-        ends_before면 그 표에 요청 시점 값은 없으니 최신 시점(period.end)을 밝히고 same_title_alternatives의 period로 해당 연도 표를 고른다. unknown은 미확인이다. detail_items_status.lists[].enrichment는 보강 결과가 일부만 있다는 뜻이다(ok/total).
+        카드의 period는 표의 수록 기간(주기·시작·끝, period_as_of 시점 확인)이고 빈 목록은 자료 없음 확인, 칸이 없으면 미확인이다. 질의에 연도가 있으면 period_fit(covers·partial·coarser_cycle·ends_before·starts_after·unknown)이 붙는다.
+        ends_before면 그 표에 요청 시점 값은 없으니 최신 시점(period.end)을 밝히고 same_title_alternatives의 period로 해당 연도 표를 고른다. partial은 요청 일부만 덮는 표이고 covered_until·covered_from이 덮는 끝·시작 시점이다. coarser_cycle은 표 주기가 요청 단위(분기·월 등)보다 굵어 그 시점 값이 없다는 뜻이다. unknown은 미확인이다. 같은 분류 폴더의 파생표는 카드 두 장까지만 싣고 나머지는 대표 카드의 family_folded(개수·앞선 제목·수록 기간·요청을 덮는 수)로 접는다. 접힌 표는 sibling_call로 찾는다. detail_items_status.lists[].enrichment는 보강 결과가 일부만 있다는 뜻이다(ok/total).
         detail_call의 operation_id·params를 call_public_api에 쓰되 필수 입력을 다시 확인한다. 수집 시각·낡음·갱신 실패·허락·범위는 detail_items_status.lists의 해당 목록 행에서 본다.
         binding=cross_document이면 detail_call.service_id의 메타 문서를 부른다. data_access는 추가 입력 안내이며 바로 호출할 준비가 됐다는 뜻이 아니다.
-        period: 질문이 찾는 시점(2025, 2025-03, 2023~2025). 있으면 질의에 연도를 쓰지 않아도 period_fit·순위에 쓰인다.
+        period: 질문이 찾는 시점(2025, 2025-03, 2025Q1, 2025H2, 2023~2025). 있으면 질의에 연도를 쓰지 않아도 period_fit·순위에 쓰인다.
         request_id: 다른 조회 도구와의 일관을 위해 받으며 검색 후보는 장부에 기록하지 않는다. 실제 상세·메타 조회에 같은 값을 넣어 장부를 모은다.
         질의에 시도·시군구 하나가 정해지면 region_inventory가 붙는다. 검색 순위와 무관한 그 지역의 닫힌 문서 목록이다(documents.confirmed는 문서가
         그 지역을 선언·관측, jurisdiction은 제공기관만 그 지역이며 덮음 증명이 아님). counts는 확인·소관·상위 지역·전국·다른 지역·범위 미상(unknown_scope)
@@ -96,7 +96,7 @@ def register_search_tools(mcp: Any, api: Any) -> None:
         if region_inventory_offset is not None and region_inventory_offset < 0:
             raise ValueError("region_inventory_offset은 0 이상이어야 합니다.")
         if period and not _PERIOD_ARGUMENT.fullmatch(period.strip()):
-            raise ValueError("period는 2025, 2025-03, 2023~2025 꼴이어야 합니다.")
+            raise ValueError("period는 2025, 2025-03, 2025Q1, 2025H2, 2023~2025 꼴이어야 합니다.")
         size = max(1, min(int(top_k), api.SEARCH_TOP_K_LIMIT))
         body = {"query": query, "top_k": size, "use_vector": True, "region_inventory_limit": REGION_INVENTORY_PAGE}
         if period:

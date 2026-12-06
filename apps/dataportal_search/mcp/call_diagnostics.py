@@ -118,12 +118,12 @@ def _axis_family(params: list[dict[str, Any]]) -> list[str]:
     return []
 
 
-def _counted_axes(sent: dict[str, str] | None, family: list[str]) -> list[str] | None:
-    """같은 표의 메타 호출 응답에서 이미 센 축 인자 이름(번호순). 이 연산의 묶음 안에 들 때만."""
-    from .axis_memory import required_for
+def _counted_axes(sent: dict[str, str] | None, family: list[str]) -> dict[str, list[str]] | None:
+    """같은 표의 메타 호출 응답에서 이미 센 {params(번호순), order}. 이 연산의 묶음 안에 들 때만."""
+    from .axis_memory import table_for
 
-    counted = required_for(sent)
-    return counted if counted and counted == family[:len(counted)] else None
+    counted = table_for(sent)
+    return counted if counted and counted["params"] == family[:len(counted["params"])] else None
 
 
 def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo,
@@ -140,7 +140,8 @@ def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo
     text = f"{result.error or ''} {json.dumps((result.summary or {}).get('provider_result') or {}, ensure_ascii=False)}"
     if "NO_MANDATORY" in text and given == family[:len(given)] and len(given) < len(family):
         step = family[len(given)]
-        counted = _counted_axes(sent, family)
+        table = _counted_axes(sent, family)
+        counted = table["params"] if table else None
         if counted and len(counted) > len(given) and counted[:len(given)] == given:
             rest = counted[len(given):]
             return {"cause": "axis_param_missing", "message": result.error,
@@ -154,9 +155,24 @@ def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo
                         f" 뜻하는 ALL)를 더해 다시 부르세요. 같은 오류면 다음 번호를 하나씩 더하세요. 축 수와 축별 코드는 검색 카드"
                         f" detail_call(메타 호출)의 응답에서 한 번에 알 수 있습니다.",
                 "add_params": {step: "ALL"}}
-    if found and found.get("cause") == "request" and "NO_MANDATORY" not in text and len(given) >= 2:
-        return {**found, "next": f"{found['next']} {given[-1]}까지 번호 인자를 보냈습니다. 표의 분류축 수보다 많이 보내도 기관이"
-                f" 거절하니, 축 수(검색 카드 detail_call 응답의 분류 구분 종류 수)를 확인하고 넘치면 {given[-1]}부터 빼세요."}
+    if found and found.get("cause") == "request" and "NO_MANDATORY" not in text:
+        table = _counted_axes(sent, family)
+        if table:
+            # 이 표의 축을 이미 셌다. 축 번호와 분류 구분 값의 대응(순서)과 필요한 인자 틀을 준다.
+            pairs = ", ".join(f"{name}={kind}" for name, kind in zip(table["params"], table["order"]))
+            return {**found, "next": f"{found['next']} 이 표의 분류축은 {len(table['params'])}개이고 번호 인자와 분류 구분은 {pairs}"
+                    " 순서로 대응합니다(앞서 메타 호출 응답에서 센 값). 축마다 그 축의 코드나 ALL을 정확히 이만큼 보내세요."
+                    " 코드를 넣은 축이 이 순서의 분류와 맞는지 확인하고 모르면 ALL로 두세요.",
+                    "axes": {"count": len(table["params"]), "order": table["order"],
+                             "call_frame": {name: "ALL" for name in table["params"]}}}
+        from .axis_memory import meta_call_for
+
+        meta = meta_call_for(result.service_id, sent)
+        over = (f" {given[-1]}까지 번호 인자를 보냈습니다. 표의 분류축 수보다 많이 보내도 기관이 거절하니, 축 수를 확인하고 넘치면"
+                f" {given[-1]}부터 빼세요.") if len(given) >= 2 else ""
+        tail = (over + " 축 수·순서를 모르면 같은 표의 메타 호출(검색 카드 detail_call)을 match·fields 없이 한 번 불러 분류 구분 값의"
+                " 처음 나온 순서(= 번호 인자 순서)와 종류 수를 확인하세요(필터를 쓰면 센 범위가 줄 수 있습니다).")
+        return {**found, "next": found["next"] + tail, **({"next_call": meta} if meta else {})}
     return found
 
 

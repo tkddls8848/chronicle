@@ -13,6 +13,7 @@ from datetime import date
 
 from .coverage_regions import declared_region, query_scope_region, region_relation
 from .document_coverage import _BARE_NUMBER, declared_time_span, period_relation, scan_periods
+from .enrichment_results import UNIT_RANK
 
 UNIVERSE = "retrieved_candidates"
 LIMITATIONS = ["retrieved_candidates_only", "inventory_not_checked", "index_generation_not_bound"]
@@ -40,13 +41,46 @@ def _bare_year_period(query, scan):
             "precision": "year"}
 
 
-# 구조화 기간 인자: 연(2025)·연월(2025-03, 202503)이거나 '~'로 이은 둘(2023~2025). 질의 문자열 해석과 같은 모양의 요청을 만든다.
-_ARG_POINT = re.compile(r"(?P<y>(?:19|20)\d{2})(?:-?(?P<m>0[1-9]|1[0-2]))?")
+# 분기·반기 표기: 'Q1'·'1분기'·'제1분기'·'H2'·'상반기'·'1반기'. 묶음 이름에 접미를 붙여 한 정규식에 두 번 쓴다.
+_SEP = r"[~∼–-]"
+_YEAR_AT = r"(?:19|20)\d{2}"
+
+
+def _part(suffix):
+    return (rf"(?:(?<!\d)(?:제\s*)?(?P<q{suffix}>[1-4])\s*분기|[Qq]\s*(?P<k{suffix}>[1-4])(?![A-Za-z0-9])|(?<![\dA-Za-z])(?P<n{suffix}>[1-4])[Qq](?![A-Za-z0-9])"
+            rf"|(?P<s{suffix}>상|하)반기|[Hh]\s*(?P<h{suffix}>[12])(?![A-Za-z0-9])|(?<!\d)(?:제\s*)?(?P<j{suffix}>[12])\s*반기)")
+
+
+def _part_span(year, found, suffix):
+    """분기·반기 묶음의 (시작일, 끝일, 정밀도). 묶음에 걸린 것이 없으면 None."""
+    quarter = found.get("q" + suffix) or found.get("k" + suffix) or found.get("n" + suffix)
+    if quarter:
+        first = (int(quarter) - 1) * 3 + 1
+        return date(year, first, 1), date(year, first + 2, calendar.monthrange(year, first + 2)[1]), "quarter"
+    half = found.get("h" + suffix) or found.get("j" + suffix) or {"상": "1", "하": "2"}.get(found.get("s" + suffix) or "")
+    if half:
+        first = 1 if half == "1" else 7
+        return date(year, first, 1), date(year, first + 5, calendar.monthrange(year, first + 5)[1]), "half"
+    return None
+
+
+def _finest(units):
+    return min(units, key=UNIT_RANK.get)
+
+
+# 구조화 기간 인자: 연(2025)·연월(2025-03, 202503)·분기(2025Q1)·반기(2025H2)이거나 '~'로 이은 둘(2023~2025). 질의 문자열 해석과 같은 모양의 요청을 만든다.
+_ARG_POINT = re.compile(rf"(?P<y>{_YEAR_AT})(?:\s*년)?(?:-?(?P<m>0[1-9]|1[0-2])|[-\s]?{_part('')})?")
+# 질의 속 분기·반기: 연이 붙은 표기와 그 뒤에 이은 범위('2024 1분기~3분기', '2024 1분기~2025 2분기').
+_CAL_POINT = re.compile(rf"(?<!\d)(?P<y>{_YEAR_AT})\s*(?:년)?\s*[-./]?\s*{_part('')}"
+                        rf"(?:\s*{_SEP}\s*(?:(?P<y2>{_YEAR_AT})\s*(?:년)?\s*[-./]?\s*)?{_part('2')})?")
+_YEARLESS_PART = re.compile(_part(""))
+# 같은 해 연월 범위: '2024년 3월~5월'. 뒤쪽 달에 연이 없을 때만 따로 읽는다(연이 있으면 기간 표기가 둘이라 기존 해석이다).
+_MONTH_TAIL = re.compile(rf"(?<!\d)(?P<y>{_YEAR_AT})\s*년\s*(?P<a>\d{{1,2}})\s*월\s*{_SEP}\s*(?P<b>\d{{1,2}})\s*월(?!\s*\d*\s*일)")
 
 
 def period_argument(text):
     """구조화 기간 인자를 요청 기간으로 읽는다. 비었거나 모양이 틀리면 None(질의 해석으로 넘어간다)."""
-    parts = [part.strip() for part in str(text or "").split("~")]
+    parts = [part.strip() for part in re.split(r"\s*[~∼–]\s*", str(text or ""))]
     points = [_ARG_POINT.fullmatch(part) for part in parts]
     if len(parts) > 2 or not all(points):
         return None
@@ -57,19 +91,53 @@ def period_argument(text):
             last = calendar.monthrange(year, int(month))[1]
             spans.append((date(year, int(month), 1), date(year, int(month), last), "month"))
         else:
-            spans.append((date(year, 1, 1), date(year, 12, 31), "year"))
+            spans.append(_part_span(year, point.groupdict(), "") or (date(year, 1, 1), date(year, 12, 31), "year"))
     start, end = spans[0][0], spans[-1][1]
     if start > end:
         return None
     return {"resolved": True, "start": start.isoformat(), "end": end.isoformat(),
-            "precision": "month" if any(span[2] == "month" for span in spans) else "year"}
+            "precision": _finest(span[2] for span in spans)}
+
+
+def _calendar_tokens(query):
+    """질의의 분기·반기 표기를 기간 토큰으로. (토큰들, 그 표기를 같은 길이 공백으로 가린 질의, 거꾸로 된 범위가 있는가)."""
+    tokens, masked, invalid = [], query, False
+    for found in _MONTH_TAIL.finditer(query):
+        year, first, last = int(found.group("y")), int(found.group("a")), int(found.group("b"))
+        if not (1 <= first <= last <= 12):
+            invalid = True
+            continue
+        tokens.append({"start": date(year, first, 1), "end": date(year, last, calendar.monthrange(year, last)[1]),
+                       "precision": "month", "span": found.span()})
+        masked = masked[:found.start()] + " " * (found.end() - found.start()) + masked[found.end():]
+    for found in _CAL_POINT.finditer(masked):
+        groups = found.groupdict()
+        low = _part_span(int(groups["y"]), groups, "")
+        ranged = any(groups.get(name + "2") for name in "qkshj")
+        high = _part_span(int(groups["y2"] or groups["y"]), groups, "2") if ranged else low
+        if low[0] > high[1]:
+            invalid = True
+            continue
+        tokens.append({"start": low[0], "end": high[1], "precision": _finest((low[2], high[2])), "span": found.span()})
+        masked = masked[:found.start()] + " " * (found.end() - found.start()) + masked[found.end():]
+    return tokens, masked, invalid
 
 
 def _period_request(query):
-    scan = scan_periods(query)
-    tokens = scan["tokens"]
-    if scan["invalid"] or scan["ambiguous"]:
-        return _bare_year_period(query, scan) or {"resolved": False, "reason": "ambiguous_period"}
+    calendar_tokens, masked, reversed_range = _calendar_tokens(query)
+    scan = scan_periods(masked)
+    tokens = sorted([*scan["tokens"], *calendar_tokens], key=lambda token: token["span"][0])
+    if not calendar_tokens and not scan["invalid"] and len(scan["tokens"]) == 1 and scan["tokens"][0]["precision"] == "year":
+        # '2024년 서울 3분기 매출'처럼 연과 분기·반기가 떨어져 있으면 그 연의 분기·반기다.
+        yearless = list(_YEARLESS_PART.finditer(masked))
+        if len(yearless) == 1 and not scan["ambiguous"]:
+            groups, year = yearless[0].groupdict(), scan["tokens"][0]["start"].year
+            found = _part_span(year, groups, "")
+            if found:
+                calendar_tokens = [{"start": found[0], "end": found[1], "precision": found[2], "span": yearless[0].span()}]
+                tokens = calendar_tokens
+    if scan["invalid"] or scan["ambiguous"] or reversed_range:
+        return (None if calendar_tokens or reversed_range else _bare_year_period(query, scan)) or {"resolved": False, "reason": "ambiguous_period"}
     if not tokens:
         return None
     starts, ends = [], []
@@ -89,8 +157,7 @@ def _period_request(query):
         # 연이 없는 '5월' 같은 표기가 섞이면 정확한 달·날을 알 수 없어 연 단위로 넓힌다.
         start, end = start.replace(month=1, day=1), end.replace(month=12, day=31)
     return {"resolved": True, "start": start.isoformat(), "end": end.isoformat(),
-            "precision": "year" if scan["loose"] else max((t["precision"] for t in tokens),
-                                                         key=("year", "month", "day").index)}
+            "precision": "year" if scan["loose"] else _finest(t["precision"] for t in tokens)}
 
 
 def _region_request(region_words):

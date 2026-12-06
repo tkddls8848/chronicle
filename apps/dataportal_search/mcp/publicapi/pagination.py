@@ -143,6 +143,8 @@ class _PageReader:
         row_totals = [{"page": page, **first.summary["row_total_count"]}] if first.summary.get("row_total_count") else []
         retried = int(first.summary.get("per_second_retries") or 0)
         observed = first.summary.get("observed_values") or {}
+        # 지켜보는 열의 첫 출현 순서는 쪽마다 거르기 전 응답에서 센 값을 잇는다. 한 쪽이라도 못 셌으면 버린다.
+        watched = list(first.summary["watched_values"]) if "watched_values" in first.summary else None
         waited = first.waited_seconds
         scan_diagnosis = None
         # 실시간 목록은 받는 사이 건수가 바뀌어 쪽 경계가 밀린다. 그때만 앞 쪽과 똑같은 행을 뺀다.
@@ -240,6 +242,9 @@ class _PageReader:
             rows.extend(page_rows)
             summary_rows.extend(page_summary_rows)
             observed = _merge_observed(observed, result.summary.get("observed_values") or {})
+            if watched is not None:
+                more_watched = result.summary.get("watched_values")
+                watched = None if more_watched is None else watched + [v for v in dict.fromkeys(more_watched) if v not in watched][:64 - len(watched)]
             scanned += got
             if not got or (total is None and got < size):
                 ended = True
@@ -292,6 +297,8 @@ class _PageReader:
             summary["response_fields"] = first.summary.get("response_fields", [])
         if observed and not rows:
             summary["observed_values"] = observed
+        if watched is not None:
+            summary["watched_values"] = watched
         _note_wait(summary, waited)
         preview = _preview(data, self.limits.max_preview_chars)
         return PublicApiResult(

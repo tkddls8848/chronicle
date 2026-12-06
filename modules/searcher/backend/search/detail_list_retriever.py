@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..catalog.detail_lists import exclusion, failure_reason, freshness, load_list, read_checked, roots, safe_path, check_file
-from ..catalog.enrichment_results import fit
+from ..catalog.enrichment_results import _point, fit_facts
 from ..catalog.period_access import fill as fill_period_access
 from ..catalog.scope_eligibility import requested_scope
 from ..core import config
@@ -20,11 +20,15 @@ from .relevance import QueryRelevance
 
 NOTE = "수집 시각 기준 제목·분류·짧은 설명 낱말 검색이라 놓칠 수 있으며, 여기에 없다고 해당 문서에 없다고 판단하지 마세요. 같은 분류의 다른 항목은 sibling_call 또는 classification_paths의 id로 그 문서의 목록 연산을 확인하세요."
 SAME_TITLE_ALTERNATIVE_LIMIT = 3
-# 질의 기간이 정해지면 수록 기간이 맞지 않는 카드가 상위를 채울 수 있어, 상한 전에 이 배수만큼 제목 묶음을 넓게 받아 재순위한다.
+# 상한 전에 이 배수만큼 제목 묶음을 넓게 받아 재순위·분류 폴더 상한을 적용한다(상위가 수록 기간이 안 맞는 카드나 한 분류 폴더의 파생표로 채워질 수 있다).
 PERIOD_POOL_FACTOR = 8
-OUT_OF_PERIOD = ("ends_before", "starts_after")
-# 수록 기간이 질의 기간 밖인 카드는 관련도에 이 배수를 곱해 순서를 매긴다. 기간이 맞아도 주제가 이 띠보다 더 약한 카드는 앞서지 못한다.
+# 요청 기간 밖이거나 표 주기가 요청 단위보다 굵어 그 시점 값이 없는 카드.
+OUT_OF_PERIOD = ("ends_before", "starts_after", "coarser_cycle")
+# 이 카드는 관련도에 이 배수를 곱해 순서를 매긴다. 기간이 맞아도 주제가 이 띠보다 더 약한 카드는 앞서지 못한다.
 OUT_OF_PERIOD_WEIGHT = 0.7
+# 같은 분류 폴더(경로 마디 전체가 같은 표 묶음: 축 조합만 다른 파생표)에서 한 번에 내는 카드 수. 나머지는 대표 카드에 접어 싣는다.
+FAMILY_LIMIT = 2
+FOLDED_TITLES = 3
 
 
 def _period_facts(row, list_key, requested, period_lists):
@@ -32,8 +36,30 @@ def _period_facts(row, list_key, requested, period_lists):
     period_fit은 질의에서 기간이 정해졌고 그 목록에 수록 기간 보강이 있을 때만 낸다."""
     facts = {name: row[name] for name in ("period", "period_as_of") if name in row}
     if requested and ("period" in row or list_key in period_lists):
-        facts["period_fit"] = fit(row.get("period"), requested)
+        facts["period_fit"], extra = fit_facts(row.get("period"), requested)
+        facts.update(extra)
     return facts
+
+
+def _family(row):
+    """분류 폴더 묶음 키: 같은 목록에서 분류 경로 마디가 모두 같은 표. 마디가 하나뿐이면 최상위 분류 이름일 뿐이라 묶지 않는다."""
+    path = next((p for p in row.get("classification_paths") or [] if p), None)
+    if not path or len(path) < 2:
+        return None
+    return (row["service_id"], row["list_id"], tuple(str(node.get("id")) for node in path))
+
+
+def _folded_summary(folded, requested, period_lists):
+    """대표 카드에 접어 싣는 같은 폴더 형제: 개수·앞선 제목·수록 기간 범위(·요청 기간을 덮는 수)."""
+    found = {"count": len(folded), "titles": [" ".join(row["title"].split())[:60] for row, _ in folded[:FOLDED_TITLES]]}
+    spans = [(low[0], high[1], span) for row, _ in folded for span in row.get("period") or []
+             if (low := _point(span["start"])) and (high := _point(span["end"]))]
+    if spans:
+        found["period"] = {"start": min(spans, key=lambda v: v[0])[2]["start"], "end": max(spans, key=lambda v: v[1])[2]["end"]}
+    if requested:
+        found["covering"] = sum(_period_facts(row, list_key, requested, period_lists).get("period_fit") == "covers"
+                                for row, list_key in folded)
+    return found
 
 
 def sibling_call(row, item):
@@ -164,7 +190,7 @@ class DetailListRetriever:
             df = records.frequencies(tokens)
             for index, record, length, counter in records.candidates(
                     tokens, query.strip(), eligible=eligible,
-                    limit=config.DETAIL_LIST_RESULT_LIMIT * (PERIOD_POOL_FACTOR if requested else 1)):
+                    limit=config.DETAIL_LIST_RESULT_LIMIT * PERIOD_POOL_FACTOR):
                 item = eligible.get(record["list_key"])
                 if item is None:
                     continue
@@ -205,10 +231,26 @@ class DetailListRetriever:
                     fit_name = _period_facts(record["row"], record["list_key"], requested, period_lists).get("period_fit")
                     return (entry[0][0], entry[0][1] * OUT_OF_PERIOD_WEIGHT if fit_name in OUT_OF_PERIOD else entry[0][1])
                 grouped.sort(key=rank)
-            selected = grouped[:config.DETAIL_LIST_RESULT_LIMIT]
-            status["truncated"] = len(grouped) > len(selected)
+            # 같은 분류 폴더의 카드는 FAMILY_LIMIT장까지(순위 순, 정확 일치는 제외). 남는 칸은 다른 폴더의 최고점 카드가 채우고 모자라면 접힌 것으로 채운다.
+            limit = config.DETAIL_LIST_RESULT_LIMIT
+            families = [_family(matched_records[candidate[3]]["row"]) if candidate[0] else None for candidate, _ in grouped]
+            taken, chosen = Counter(), []
+            for position, family in enumerate(families):
+                if len(chosen) < limit and (family is None or taken[family] < FAMILY_LIMIT):
+                    chosen.append(position)
+                    taken[family] += 1
+            chosen += [p for p in range(len(grouped)) if p not in chosen][:limit - len(chosen)]
+            chosen.sort()
+            status["truncated"] = len(grouped) > len(chosen)
+            folded = {}
+            for position, family in enumerate(families):
+                if family is not None and position not in chosen:
+                    record = matched_records[grouped[position][0][3]]
+                    folded.setdefault(family, []).append((record["row"], record["list_key"]))
+            summarized = set()
             result = []
-            for (_, score, _, index, fields), title_key in selected:
+            for position in chosen:
+                (_, score, _, index, fields), title_key = grouped[position]
                 record = matched_records[index]
                 row = copy.deepcopy(record["row"])
                 siblings = sibling_call(row, eligible[record["list_key"]])
@@ -229,6 +271,10 @@ class DetailListRetriever:
                 if title_counts[title_key] > 1:
                     row["same_title_count"] = title_counts[title_key]
                     row["same_title_alternatives"] = alternatives[title_key]
+                family = families[position]
+                if family in folded and family not in summarized:
+                    summarized.add(family)
+                    row["family_folded"] = _folded_summary(folded[family], requested, period_lists)
                 result.append(row)
             status["returned"] = len(result)
             return result, status

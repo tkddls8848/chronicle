@@ -341,6 +341,8 @@ class _ResponseReader:
                    if (row.get("semantic") or {}).get("kind") == "region"]
         if regions:
             overview["region_params"] = regions
+        if selection.watch and (watched := selection.watched(records)) is not None and not ambiguous_rows:
+            overview["watched_values"] = watched
         if selection.match and not rows:
             observed = selection.observed(records)
             if observed:

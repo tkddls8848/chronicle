@@ -440,3 +440,22 @@ def test_list_enrichment_scope_is_shown_only_for_partial_results():
     assert project_detail_items({"detail_items": [second], "detail_items_status": partial})[
         "detail_items_status"]["lists"][0]["enrichment"] == {"period": {"ok": 5, "no_data": 2, "total": 10}}
     assert all("enrichment" not in m for m in project_detail_items({"detail_items": [first]})["detail_items_status"]["lists"])
+
+
+def test_partial_fit_facts_and_folded_family_survive_http_card_projection():
+    row = {**card(), "period": [{"cycle": "년", "start": "2015", "end": "2024"}], "period_fit": "partial", "covered_until": "2024",
+           "covered_from": "2016", "family_folded": {"count": 4, "titles": ["가", "나", "다", "라"], "period": {"start": "2010", "end": "2024"}, "covering": 3}}
+    [projected] = project_detail_items({"detail_items": [row]})["detail_items"]
+    assert projected["period_fit"] == "partial" and projected["covered_until"] == "2024" and projected["covered_from"] == "2016"
+    assert projected["family_folded"] == {"count": 4, "titles": ["가", "나", "다"], "period": {"start": "2010", "end": "2024"}, "covering": 3}
+    # 반대 사례: partial이 아니면 덮는 시점 칸을 싣지 않고, 모양이 틀린 접힘·모르는 적합은 뺀다
+    plain = {**row, "period_fit": "covers"}
+    assert "covered_until" not in project_detail_items({"detail_items": [plain]})["detail_items"][0]
+    coarse = {**row, "period_fit": "coarser_cycle"}
+    assert project_detail_items({"detail_items": [coarse]})["detail_items"][0]["period_fit"] == "coarser_cycle"
+    for bad in ({"count": 0}, {"count": "4"}, "많음", {"count": 2, "covering": 3}):
+        card_out = project_detail_items({"detail_items": [{**row, "family_folded": bad}]})["detail_items"][0]
+        assert "covering" not in card_out.get("family_folded", {}) and (bad == {"count": 2, "covering": 3} or "family_folded" not in card_out)
+    filled = {**row, "data_access": {"service_id": "openapi_new:19990001", "operation_id": "Data", "status": "needs_input", "missing_params": [],
+                                     "period_params": {"prdSe": "Y", "startPrdDe": "2023", "endPrdDe": "2024"}, "period_basis": "partial_covered"}}
+    assert project_detail_items({"detail_items": [filled]})["detail_items"][0]["data_access"]["period_basis"] == "partial_covered"

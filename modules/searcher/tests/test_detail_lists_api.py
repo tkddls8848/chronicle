@@ -661,6 +661,11 @@ def test_cross_document_binding_is_ready_only_for_metadata_and_keeps_source_perm
     ([("년", "2005", "2024")], "분류 경로 2026년", {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"}, "nearest_covered_not_requested"),
     # 질의에 기간이 없으면 수록 끝 시점
     ([("년", "2005", "2024")], "분류 경로", {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"}, "latest_covered"),
+    # 요청 일부만 덮으면 표가 가진 부분만 부른다
+    ([("년", "2005", "2024")], "분류 경로 2023~2025", {"prdSe": "Y", "startPrdDe": "2023", "endPrdDe": "2024"}, "partial_covered"),
+    ([("월", "2012.07", "2026.10")], "분류 경로 2026년", {"prdSe": "M", "startPrdDe": "202601", "endPrdDe": "202610"}, "partial_covered"),
+    # 분기 요청도 월 주기 표는 그 분기의 달로 채운다
+    ([("월", "2012.07", "2026.10")], "분류 경로 2024년 1분기", {"prdSe": "M", "startPrdDe": "202401", "endPrdDe": "202403"}, "requested"),
 ])
 def test_period_enrichment_fills_period_params_of_data_access(corpus, cycles, query, filled, basis):
     cross_document_generation(corpus, data_required=("id", "objL1", "prdSe", "newEstPrdCnt"))
@@ -669,6 +674,15 @@ def test_period_enrichment_fills_period_params_of_data_access(corpus, cycles, qu
     [row] = DetailListRetriever().search(query)[0]
     access = row["data_access"]
     assert set(access["missing_params"]) == {"objL1"} and access["period_params"] == filled and access["period_basis"] == basis
+
+
+def test_data_access_is_not_filled_when_the_table_cycle_is_coarser_than_the_requested_unit(corpus):
+    cross_document_generation(corpus, data_required=("id", "objL1", "prdSe", "newEstPrdCnt"))
+    enrich(corpus[1] / "openapi_new/19990001/flat", "span", [periods("001", ("년", "2005", "2024"))])
+    build(corpus)
+    [row] = DetailListRetriever().search("분류 경로 2024년 3분기")[0]
+    assert row["period_fit"] == "coarser_cycle"
+    assert set(row["data_access"]["missing_params"]) == {"objL1", "prdSe", "newEstPrdCnt"} and "period_params" not in row["data_access"]
 
 
 @pytest.mark.parametrize("period", [None, [("분기", "2000 1/4", "2024 4/4")]])
@@ -952,3 +966,63 @@ def test_period_argument_drives_period_fit_and_ranking_like_a_year_in_the_query(
     # 인자가 없으면 현행과 같다: 연도 없는 질의는 period_fit도 순서 바꿈도 없다
     plain = retriever.search("지원 항목")[0]
     assert [r["item_id"] for r in plain] == ["01", "02", "03"] and all("period_fit" not in r for r in plain)
+
+
+def test_period_fit_partial_and_coarser_cycle_carry_facts_and_coarser_cards_rank_behind(corpus):
+    root, _ = publish(corpus, [("01", "지원 연표"), ("02", "지원 월표"), ("03", "지원 분기표"), ("04", "지원 짧은표")])
+    enrich(root, "span", [periods("01", ("년", "2015", "2026")), periods("02", ("월", "2015.01", "2026.10")),
+                          periods("03", ("분기", "2015 1/4", "2025 3/4")), periods("04", ("년", "2015", "2024"))])
+    build(corpus)
+    retriever = DetailListRetriever()
+    # 분기 요청: 연 주기 표는 기간이 맞아도 값이 없다(coarser_cycle). 월·분기 주기 표는 덮는다
+    rows, _ = retriever.search("지원", period="2025Q3")
+    assert {r["item_id"]: r["period_fit"] for r in rows} == {"01": "coarser_cycle", "02": "covers", "03": "covers", "04": "ends_before"}
+    assert [r["item_id"] for r in rows][:2] == ["02", "03"]            # 덮는 표가 앞, 연 주기 표는 관련도 띠 밖이 아니어도 뒤로
+    # 연 요청 범위: 일부만 덮는 표는 partial과 덮는 끝을 싣는다
+    rows, _ = retriever.search("지원", period="2024~2025")
+    by_id = {r["item_id"]: r for r in rows}
+    assert by_id["04"]["period_fit"] == "partial" and by_id["04"]["covered_until"] == "2024"
+    assert by_id["03"]["period_fit"] == "partial" and by_id["03"]["covered_until"] == "2025 3/4"
+    assert by_id["01"]["period_fit"] == "covers" and "covered_until" not in by_id["01"]
+    # 질의 문자열의 분기 표기도 같다
+    rows, _ = retriever.search("지원 2025년 3분기")
+    assert {r["item_id"]: r["period_fit"] for r in rows}["01"] == "coarser_cycle"
+
+
+def folder(*ids):
+    return [[{"id": i, "name": f"분류 {i}"} for i in ids]]
+
+
+def test_same_folder_derived_cards_are_capped_so_other_folders_fill_the_slots_and_folded_siblings_are_summarized(corpus):
+    root, _ = publish(corpus, [("A1", "청년 인구 현황 가"), ("A2", "청년 인구 현황 나"), ("A3", "청년 인구 현황 다"), ("A4", "청년 인구 현황 라"),
+                               ("B1", "인구 현황 마"), ("C1", "청년 현황 바"), ("D1", "청년 인구 사"), ("E1", "인구 아")],
+                      classification_paths={**{k: folder("top", "a") for k in ("A1", "A2", "A3", "A4")}, "B1": folder("top", "b"),
+                                            "C1": folder("top", "c"), "D1": folder("top", "d"), "E1": folder("top", "e")})
+    enrich(root, "span", [periods("A3", ("년", "2015", "2021")), periods("A4", ("년", "2019", "2023")),
+                          periods("A1", ("년", "2015", "2023")), periods("A2", ("년", "2015", "2023"))])
+    build(corpus)
+    rows, status = DetailListRetriever().search("청년 인구 현황")
+    ids = [r["item_id"] for r in rows]
+    assert len(rows) == 5 and [i for i in ids if i.startswith("A")] == ["A1", "A2"]          # 계열당 둘, 관련도 1위는 그대로
+    assert ids[0] == "A1" and len({i[0] for i in ids}) == 4 and status["truncated"]
+    folded = rows[0]["family_folded"]
+    assert folded["count"] == 2 and folded["titles"] == ["청년 인구 현황 다", "청년 인구 현황 라"]
+    assert folded["period"] == {"start": "2015", "end": "2023"} and "covering" not in folded
+    assert sum("family_folded" in r for r in rows) == 1
+    dated, _ = DetailListRetriever().search("청년 인구 현황 2022년")                          # 요청 기간을 덮는 접힌 표 수
+    assert dated[0]["family_folded"]["covering"] == 1                                       # A4(2019~2023)만 덮고 A3(~2021)은 아니다
+
+
+def test_a_single_folder_or_short_paths_keep_the_old_order_and_do_not_fold_away_slots(corpus, monkeypatch):
+    from backend.core import config
+    monkeypatch.setattr(config, "DETAIL_LIST_RESULT_LIMIT", 3)
+    # 폴더가 하나뿐이면 모자라는 칸을 접힌 카드로 채워 순서가 그대로다. 마디 하나짜리 경로(최상위 분류 이름)는 묶지 않는다
+    publish(corpus, [(f"S{n}", f"지원 현황 {n}") for n in range(1, 6)],
+            classification_paths={f"S{n}": folder("top", "only") for n in range(1, 6)})
+    publish(corpus, [(f"T{n}", f"복지 안내 {n}") for n in range(1, 6)], api_id="19990002", list_id="flat",
+            classification_paths={f"T{n}": folder("category") for n in range(1, 6)})
+    build(corpus)
+    same, _ = DetailListRetriever().search("지원 현황")
+    assert [r["item_id"] for r in same] == ["S1", "S2", "S3"] and same[0]["family_folded"]["count"] == 2
+    short, _ = DetailListRetriever().search("복지 안내")
+    assert [r["item_id"] for r in short] == ["T1", "T2", "T3"] and all("family_folded" not in r for r in short)

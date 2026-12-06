@@ -38,9 +38,9 @@ def _stamp(day, unit):
 
 
 def fill(access, periods, fit, requested):
-    """채운 data_access 사본. 채울 수 없으면 access 그대로."""
+    """채운 data_access 사본. 채울 수 없으면 access 그대로. 표 주기가 요청 단위보다 굵으면(coarser_cycle) 채우지 않는다."""
     missing = access.get("missing_params", [])
-    if not periods or "prdSe" not in missing:
+    if not periods or "prdSe" not in missing or fit == "coarser_cycle":
         return access
     rows = []
     for row in periods:
@@ -53,10 +53,19 @@ def fill(access, periods, fit, requested):
     want = None
     if requested and fit not in OUT_OF_PERIOD:
         want = date.fromisoformat(requested["start"]), date.fromisoformat(requested["end"])
-        covering = [r for r in rows if r[1] <= want[0] and want[1] <= r[2]]
-        rows = covering or rows
+        if fit == "partial":
+            overlapping = [r for r in rows if r[1] <= want[1] and want[0] <= r[2]]
+            if not overlapping:
+                return access
+            rows = overlapping
+        else:
+            covering = [r for r in rows if r[1] <= want[0] and want[1] <= r[2]]
+            rows = covering or rows
     (code, unit, _), first, last = max(rows, key=lambda r: r[2])
-    if want and fit not in OUT_OF_PERIOD:
+    if want and fit == "partial":
+        # 일부만 덮는 표: 요청 중 표가 가진 부분만 부른다.
+        start, end, basis = max(want[0], first), min(want[1], last), "partial_covered"
+    elif want and fit not in OUT_OF_PERIOD:
         start, end, basis = want[0], want[1], "requested"
     elif fit == "starts_after":
         start = end = first

@@ -13,7 +13,7 @@ _PARAM = re.compile(r"[^\W\d]\w*(?:\[[^\W\d]\w*::[A-Z]+\])?\Z")
 _OPERATION = re.compile(r"[A-Za-z_][A-Za-z0-9_.:-]*\Z")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 _ID = re.compile(r"[A-Za-z0-9_-]{1,40}\Z")
-_FITS = ("covers", "ends_before", "starts_after", "unknown")
+_FITS = ("covers", "partial", "coarser_cycle", "ends_before", "starts_after", "unknown")
 _LIST_FIELDS = ("provider_agency_name", "page_url", "source_operation_id", "collected_at", "coverage", "freshness", "license")
 COLLECTING_NOTE = "수집 중이라 일부만 있습니다. 여기에 없다고 자료가 없다고 판단하지 말고 그 문서의 목록 연산으로 직접 찾으세요."
 
@@ -107,6 +107,27 @@ def _period(row):
                 found["period_as_of"] = row["period_as_of"]
     if row.get("period_fit") in _FITS:
         found["period_fit"] = row["period_fit"]
+        # partial이면 표가 덮는 끝·시작 시점(요청 일부만 덮을 때).
+        for name in ("covered_until", "covered_from"):
+            if row["period_fit"] == "partial" and isinstance(row.get(name), str) and 0 < len(row[name]) <= 24:
+                found[name] = row[name]
+    return found
+
+
+def _family_folded(row):
+    """같은 분류 폴더에서 접힌 형제의 개수·앞선 제목·수록 기간 범위."""
+    value = row.get("family_folded")
+    if not isinstance(value, dict) or type(value.get("count")) is not int or value["count"] < 1:
+        return None
+    found = {"count": value["count"]}
+    titles = value.get("titles")
+    if isinstance(titles, list):
+        found["titles"] = [t[:60] for t in titles[:3] if isinstance(t, str) and t]
+    period = value.get("period")
+    if isinstance(period, dict) and all(isinstance(period.get(k), str) and 0 < len(period[k]) <= 24 for k in ("start", "end")):
+        found["period"] = {"start": period["start"], "end": period["end"]}
+    if type(value.get("covering")) is int and 0 <= value["covering"] <= value["count"]:
+        found["covering"] = value["covering"]
     return found
 
 
@@ -145,7 +166,7 @@ def _same_title_alternatives(row):
     return result
 
 
-_PERIOD_BASIS = ("requested", "latest_covered", "nearest_covered_not_requested")
+_PERIOD_BASIS = ("requested", "latest_covered", "nearest_covered_not_requested", "partial_covered")
 
 
 def _card(row):
@@ -210,6 +231,9 @@ def _card(row):
     alternatives = _same_title_alternatives(row)
     if alternatives:
         result["same_title_alternatives"] = alternatives
+    folded = _family_folded(row)
+    if folded:
+        result["family_folded"] = folded
     if isinstance(access, dict):
         target = str(access.get("service_id") or "")
         target_source, _, target_id = target.partition(":")

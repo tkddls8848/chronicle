@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 from mcp.server.fastmcp import Context
@@ -131,6 +132,9 @@ def register_call_tool(mcp: Any, api: Any) -> None:
             values = {str(key): str(value) for key, value in (params or {}).items()}
             match = {str(key): str(value) for key, value in match.items()} if match else None
             selection = RowSelection.build(match, fields)
+            if watch := axis_memory.watch_field(sid, operation_id.strip()):
+                # 분류축을 세는 열은 행 선택 전의 전체 응답에서 읽는다(match·fields를 써도 센다).
+                selection = dataclasses.replace(selection, watch=watch)
             operation = None
             operation_checked = False
             if sweep:
@@ -233,8 +237,11 @@ def register_call_tool(mcp: Any, api: Any) -> None:
             links = documents.issue(result, api.ledger_book(ctx, request_id))
             if links:
                 result = api.replace(result, summary={**result.summary, 'document_links': links})
-        if result.ok and text_offset is None and (counted := axis_memory.observe(result, values, filtered=bool(match))):
-            result = api.replace(result, summary={**result.summary, "axes": counted})
+        if result.ok and text_offset is None:
+            counted = axis_memory.observe(result, values)
+            if counted or "watched_values" in result.summary:
+                summary = {key: value for key, value in result.summary.items() if key != "watched_values"}
+                result = api.replace(result, summary={**summary, **({"axes": counted} if counted else {})})
         projected = api.project_call(result, values, text_offset=text_offset, row_offset=row_offset, operation=operation)
         if result.ok and text_offset is None and not result.summary.get("document"):
             from .call_projection import FILE_ROWS_LIMIT, selected_rows
