@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from mcp.server.fastmcp import Context
@@ -12,6 +13,7 @@ from .region_inventory_projection import REGION_INVENTORY_PAGE, project_region_i
 
 # 같은 이름이 가장 많은 구(중구·동구·서구·남구·북구)도 한 번에 모두 낸다. 넘으면 resolution.more로 알린다.
 REGION_LOOKUP_LIMIT = 10
+_PERIOD_ARGUMENT = re.compile(r"\d{4}(-?\d{2})?(~\d{4}(-?\d{2})?)?")
 REGION_CODE_SYSTEMS = ("sigungu5", "bjd10", "bjdong5", "sido", "kma_grid", "latlon", "name")
 
 
@@ -59,7 +61,7 @@ def region_code(region: Any, code_system: str) -> dict[str, Any]:
 def register_search_tools(mcp: Any, api: Any) -> None:
     @mcp.tool()
     async def search_api_docs(query: str, ctx: Context, top_k: int = api.DEFAULT_TOP_K, doc_type: str = "",
-                              request_id: str = "", region_inventory_offset: int | None = None) -> dict[str, Any]:
+                              request_id: str = "", region_inventory_offset: int | None = None, period: str = "") -> dict[str, Any]:
         """자연어로 공공데이터포털 API 문서를 검색한다.
 
         query: 한국어 자연어 요청이나 키워드(예: "서울 따릉이 대여소 실시간").
@@ -80,6 +82,7 @@ def register_search_tools(mcp: Any, api: Any) -> None:
         ends_before면 그 표에 요청 시점 값은 없으니 최신 시점(period.end)을 밝히고 same_title_alternatives의 period로 해당 연도 표를 고른다. unknown은 미확인이다. detail_items_status.lists[].enrichment는 보강 결과가 일부만 있다는 뜻이다(ok/total).
         detail_call의 operation_id·params를 call_public_api에 쓰되 필수 입력을 다시 확인한다. 수집 시각·낡음·갱신 실패·허락·범위는 detail_items_status.lists의 해당 목록 행에서 본다.
         binding=cross_document이면 detail_call.service_id의 메타 문서를 부른다. data_access는 추가 입력 안내이며 바로 호출할 준비가 됐다는 뜻이 아니다.
+        period: 질문이 찾는 시점(2025, 2025-03, 2023~2025). 있으면 질의에 연도를 쓰지 않아도 period_fit·순위에 쓰인다.
         request_id: 다른 조회 도구와의 일관을 위해 받으며 검색 후보는 장부에 기록하지 않는다. 실제 상세·메타 조회에 같은 값을 넣어 장부를 모은다.
         질의에 시도·시군구 하나가 정해지면 region_inventory가 붙는다. 검색 순위와 무관한 그 지역의 닫힌 문서 목록이다(documents.confirmed는 문서가
         그 지역을 선언·관측, jurisdiction은 제공기관만 그 지역이며 덮음 증명이 아님). counts는 확인·소관·상위 지역·전국·다른 지역·범위 미상(unknown_scope)
@@ -92,8 +95,12 @@ def register_search_tools(mcp: Any, api: Any) -> None:
             raise ValueError(f"doc_type은 {', '.join(api.DOC_TYPES)} 중 하나이거나 비워야 합니다.")
         if region_inventory_offset is not None and region_inventory_offset < 0:
             raise ValueError("region_inventory_offset은 0 이상이어야 합니다.")
+        if period and not _PERIOD_ARGUMENT.fullmatch(period.strip()):
+            raise ValueError("period는 2025, 2025-03, 2023~2025 꼴이어야 합니다.")
         size = max(1, min(int(top_k), api.SEARCH_TOP_K_LIMIT))
         body = {"query": query, "top_k": size, "use_vector": True, "region_inventory_limit": REGION_INVENTORY_PAGE}
+        if period:
+            body["time_range"] = period.strip()
         if doc_type:
             body["doc_type"] = doc_type
         if region_inventory_offset is not None:

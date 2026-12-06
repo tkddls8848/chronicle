@@ -260,6 +260,21 @@ def test_data_access_projects_period_params_only_with_a_known_basis():
     assert "period_params" not in plain["data_access"] and "period_basis" not in plain["data_access"]
 
 
+def test_data_access_projects_axes_once_and_drops_malformed_ones():
+    row = card()
+    axes = {"params": [f"objL{n}" for n in range(1, 9)], "axis_field": "OBJ_ID", "code_field": "ITM_ID"}
+    row["data_access"] = {"service_id": "openapi_new:19990003", "operation_id": "ReadData", "missing_params": ["objL1"], "axes": axes}
+    payload = project_detail_items({"detail_items": [row, copy.deepcopy(row)], "detail_items_status": {"state": "ready"}})
+    assert all(item["data_access"]["axes"] == axes for item in payload["detail_items"])
+    note = payload["detail_items_status"]["data_access_axes_note"]
+    assert "objL1~objL8" in note and "OBJ_ID" in note and "ITM_ID" in note and note.count("objL1~objL8") == 1
+    for bad in ({"params": ["objL1", "objL2"], "axis_field": "OBJ_ID", "code_field": "ITM_ID"},       # 3개 미만
+                {**axes, "axis_field": "bad field"}, {**axes, "params": ["objL1", "x y", "objL3"]}, "objL1"):
+        row["data_access"]["axes"] = bad
+        plain = project_detail_items({"detail_items": [row], "detail_items_status": {"state": "ready"}})
+        assert "axes" not in plain["detail_items"][0]["data_access"] and "data_access_axes_note" not in plain["detail_items_status"]
+
+
 @pytest.mark.parametrize("param", ["cond[서비스ID::EQ]", "cond[recordId::EQ]"])
 def test_condition_detail_call_keeps_unicode_params_and_bounded_description(search, monkeypatch, param):
     item = card()
@@ -293,7 +308,7 @@ def test_zero_rows_and_empty_request_id_keep_existing_session_ledger(search):
     assert call(mcp, "get_license_report", {})["documents"] == []
     tools = asyncio.run(mcp.list_tools())
     schema = next(t.inputSchema for t in tools if t.name == "search_api_docs")
-    assert set(schema["properties"]) == {"query", "top_k", "doc_type", "request_id", "region_inventory_offset"}
+    assert set(schema["properties"]) == {"query", "top_k", "doc_type", "request_id", "region_inventory_offset", "period"}
 
 
 @pytest.mark.parametrize("hint", [True, False])

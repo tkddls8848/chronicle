@@ -7,6 +7,7 @@ inventory_complete는 항상 False이고, 이 사실로 「수집 범위에 자�
 제공기관 소재지·관측 표본·스키마 차원은 발견 근거일 뿐 제외 근거가 아니므로 unknown으로 둔다.
 요청 쪽도 명시 표기(질의 지역 낱말·연·연월·날짜)가 하나로 정해질 때만 쓴다.
 """
+import calendar
 import re
 from datetime import date
 
@@ -37,6 +38,31 @@ def _bare_year_period(query, scan):
     year = int(found.group("y"))
     return {"resolved": True, "start": date(year, 1, 1).isoformat(), "end": date(year, 12, 31).isoformat(),
             "precision": "year"}
+
+
+# 구조화 기간 인자: 연(2025)·연월(2025-03, 202503)이거나 '~'로 이은 둘(2023~2025). 질의 문자열 해석과 같은 모양의 요청을 만든다.
+_ARG_POINT = re.compile(r"(?P<y>(?:19|20)\d{2})(?:-?(?P<m>0[1-9]|1[0-2]))?")
+
+
+def period_argument(text):
+    """구조화 기간 인자를 요청 기간으로 읽는다. 비었거나 모양이 틀리면 None(질의 해석으로 넘어간다)."""
+    parts = [part.strip() for part in str(text or "").split("~")]
+    points = [_ARG_POINT.fullmatch(part) for part in parts]
+    if len(parts) > 2 or not all(points):
+        return None
+    spans = []
+    for point in points:
+        year, month = int(point.group("y")), point.group("m")
+        if month:
+            last = calendar.monthrange(year, int(month))[1]
+            spans.append((date(year, int(month), 1), date(year, int(month), last), "month"))
+        else:
+            spans.append((date(year, 1, 1), date(year, 12, 31), "year"))
+    start, end = spans[0][0], spans[-1][1]
+    if start > end:
+        return None
+    return {"resolved": True, "start": start.isoformat(), "end": end.isoformat(),
+            "precision": "month" if any(span[2] == "month" for span in spans) else "year"}
 
 
 def _period_request(query):
@@ -76,8 +102,9 @@ def _region_request(region_words):
     return {"resolved": True, "code": row["code"], "name": row["full_name"], "level": row["level"], "row": row}
 
 
-def requested_scope(query, region_words):
-    return {"region": _region_request(region_words), "period": _period_request(query)}
+def requested_scope(query, region_words, period=None):
+    """period는 구조화 기간 인자다. 읽히면 질의 문자열의 기간 해석보다 앞선다."""
+    return {"region": _region_request(region_words), "period": period_argument(period) or _period_request(query)}
 
 
 def document_scope(coverage, requested):
@@ -104,13 +131,13 @@ def document_scope(coverage, requested):
     return relation, dimensions
 
 
-def scope_check(query, candidates, *, region_words):
+def scope_check(query, candidates, *, region_words, period=None):
     """돌려준 후보 전체(guidance 포함)에 대한 지역·기간 범위 사실. 순위와 무관한 읽기 전용 계산.
 
     region_words는 검색이 이미 해석한 질의 지역 낱말(QueryRelevance.region_words)이다. 목록 항목(detail_items)은
     범위를 검사하지 않으며 이 사실에 섞지 않는다(항목 검색을 켜도 꺼도 같은 값이어야 한다).
     """
-    requested = requested_scope(query, region_words)
+    requested = requested_scope(query, region_words, period)
     counts = {"checked": 0, "compatible": 0, "disjoint": 0, "unknown": 0}
     dimensions = {name: dict.fromkeys(RELATIONS, 0)
                   for name in ("region", "period") if (requested[name] or {}).get("resolved")}

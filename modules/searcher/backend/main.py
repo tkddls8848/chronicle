@@ -66,6 +66,8 @@ class SearchRequest(BaseModel):
     top_k: int = Field(default=config.DEFAULT_TOP_K, ge=1, le=config.MAX_TOP_K)
     use_vector: bool = True
     include_detail_items: bool = False
+    # 질의가 찾는 시점(2025, 2025-03, 2023~2025). 있으면 질의 문자열의 기간 해석보다 앞서 period_fit·재순위·scope_check에 쓴다.
+    time_range: str | None = Field(default=None, pattern=r"^\d{4}(-?\d{2})?(~\d{4}(-?\d{2})?)?$")
     # 질의 지역의 닫힌 문서 목록(region_inventory)의 쪽. 순위로 자르지 않고 service_id 순으로 나눈다.
     # 비우면 시군구는 첫 쪽, 시도는 수와 하위 시군구별 건수만 준다(문서 목록은 offset을 명시해야 받는다).
     region_inventory_offset: int | None = Field(default=None, ge=0)
@@ -262,7 +264,7 @@ def search(request: SearchRequest):
     if request.include_detail_items:
         try:
             items, status = detail_list_retriever.search(
-                query, matches=request.matches, redistributable_only=config.PUBLIC_VIEW,
+                query, matches=request.matches, redistributable_only=config.PUBLIC_VIEW, period=request.time_range,
             )
         except Exception:
             items, status = [], {"state": "unavailable", "method": "bm25", "returned": 0,
@@ -271,7 +273,7 @@ def search(request: SearchRequest):
         response.update(detail_items=items, detail_items_status=status)
     candidates = [*ranked.results, *([ranked.guidance_candidate] if ranked.guidance_candidate else [])]
     region_words = _region_words(query, candidates)
-    response["scope_check"] = _scope_check(query, candidates, region_words)
+    response["scope_check"] = _scope_check(query, candidates, region_words, request.time_range)
     if inventory := _region_inventory(request, query, region_words, ranked):
         response["region_inventory"] = inventory
     if config.PUBLIC_VIEW:
@@ -294,10 +296,10 @@ def _region_words(query, candidates):
         return None
 
 
-def _scope_check(query, candidates, region_words):
+def _scope_check(query, candidates, region_words, period=None):
     """돌려준 후보의 지역·기간 범위 사실. 계산이 실패해도 검색 결과는 그대로 돌려준다."""
     try:
-        return scope_check(query, candidates, region_words=region_words)
+        return scope_check(query, candidates, region_words=region_words, period=period)
     except Exception:
         return {"version": 1, "state": "unavailable", "universe": "retrieved_candidates", "inventory_complete": False}
 

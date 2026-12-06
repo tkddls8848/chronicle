@@ -18,6 +18,17 @@ _LIST_FIELDS = ("provider_agency_name", "page_url", "source_operation_id", "coll
 COLLECTING_NOTE = "수집 중이라 일부만 있습니다. 여기에 없다고 자료가 없다고 판단하지 말고 그 문서의 목록 연산으로 직접 찾으세요."
 
 
+def axes_note(axes):
+    """axes 묶음을 한 번만 풀어 쓰는 안내. 카드마다 되풀이하지 않는다."""
+    first, last, axis, code = axes["params"][0], axes["params"][-1], axes["axis_field"], axes["code_field"]
+    return (f"data_access.axes.params({first}~{last})는 명세가 {first}만 필수로 적었어도 실제로는 표의 분류축 수 N개가 모두"
+            f" 필수이고, N보다 적어도 많아도 기관이 거절합니다(N은 표마다 다릅니다). N은 detail_call 응답에서 {axis} 값의 종류 수"
+            f"이며 값이 ITEM인 행은 항목(itmId)이라 뺍니다. {axis}가 처음 나온 순서가 {first}, 그다음 인자 순서이고 자료 응답의"
+            f" C1, C2... 열과 같은 순서입니다. 인자마다 그 축 행의 {code} 코드나 전부를 뜻하는 ALL을 줍니다. detail_call은"
+            f" fields로 {axis}·{code}와 이름 열만 받으면 됩니다."
+            f" 자료 호출이 필수 누락으로 거절되면 diagnosis의 axis_param_missing 안내(add_params)를 따르세요.")
+
+
 def _safe_params(value):
     if not isinstance(value, dict) or len(value) > 20:
         raise ValueError()
@@ -190,6 +201,12 @@ def _card(row):
             result["data_access"]["period_params"] = {str(n): str(v)[:16] for n, v in list(found.items())[:4]
                                                       if _NAME.fullmatch(str(n))}
             result["data_access"]["period_basis"] = access["period_basis"]
+        axes = access.get("axes")
+        names = axes.get("params") if isinstance(axes, dict) else None
+        if (isinstance(names, list) and 3 <= len(names) <= 16 and all(_NAME.fullmatch(str(n)) for n in names)
+                and all(_NAME.fullmatch(str(axes.get(k))) for k in ("axis_field", "code_field"))):
+            result["data_access"]["axes"] = {"params": [str(n) for n in names], "axis_field": str(axes["axis_field"]),
+                                             "code_field": str(axes["code_field"])}
     coverage = result["coverage"]
     if row.get("coverage", {}).get("partial") is True and not coverage["scan_complete"]:
         coverage["partial"] = True
@@ -245,6 +262,9 @@ def project_detail_items(payload):
         for row in rows:
             if "data_access" in row:
                 row["data_access"].pop("note")
+    axes_notes = {axes_note(row["data_access"]["axes"]) for row in rows if "axes" in row.get("data_access", {})}
+    if axes_notes:
+        access_note["data_access_axes_note"] = " / ".join(sorted(axes_notes))
     original = payload.get("detail_items_status") or {}
     collecting = []
     for item in (original.get("collecting_lists") or [])[:100]:

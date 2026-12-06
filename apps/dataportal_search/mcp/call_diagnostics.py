@@ -100,6 +100,50 @@ _REQUIRED_INPUT_TEXT = re.compile(
 )
 
 
+_NUMBERED_PARAM = re.compile(r"(.*\D)(\d+)")
+
+
+def _axis_family(params: list[dict[str, Any]]) -> list[str]:
+    """번호순 이름 목록. 1번만 필수이고 2번 이후는 선택인 번호 붙은 인자 묶음(3개 이상). 없으면 빈 목록."""
+    groups: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    for row in params:
+        match = _NUMBERED_PARAM.fullmatch(str(row.get("name") or ""))
+        if match:
+            groups.setdefault(match[1], []).append((int(match[2]), row))
+    for stem, found in groups.items():
+        found.sort(key=lambda item: item[0])
+        if (len(found) >= 3 and [number for number, _ in found] == list(range(1, len(found) + 1))
+                and found[0][1].get("required") is True and all(row.get("required") is not True for _, row in found[1:])):
+            return [f"{stem}{number}" for number, _ in found]
+    return []
+
+
+def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo,
+              found: dict[str, Any] | None) -> dict[str, Any] | None:
+    """명세가 1번만 필수라 적은 번호 인자 묶음(분류축)을 실제로는 축 수만큼 요구하는 거절을 알아본다.
+
+    필수 누락이면 다음 번호 인자를 더한 틀을, 인자 거절이면 번호 인자를 둘 이상 보냈을 때 축 수보다 많을 수 있다는 안내를 낸다.
+    축 수는 이 연산이 알 수 없고 표의 메타 호출 응답이 안다.
+    """
+    family = _axis_family(operation.params)
+    given = [name for name in family if str((sent or {}).get(name, "")).strip()]
+    if not family or not given or given[0] != family[0]:
+        return found
+    text = f"{result.error or ''} {json.dumps((result.summary or {}).get('provider_result') or {}, ensure_ascii=False)}"
+    if "NO_MANDATORY" in text and given == family[:len(given)] and len(given) < len(family):
+        step = family[len(given)]
+        return {"cause": "axis_param_missing", "message": result.error,
+                "next": f"기관이 필수 입력 누락으로 거절했습니다. 명세는 {family[1]}~{family[-1]}을(를) 선택이라 적었지만 표의 분류축 수"
+                        f"만큼 {family[0]}부터 번호순으로 모두 필수입니다. 지금 {given[-1]}까지 보냈으니 {step}(그 축의 코드 또는 전부를"
+                        f" 뜻하는 ALL)를 더해 다시 부르세요. 같은 오류면 다음 번호를 하나씩 더하세요. 축 수와 축별 코드는 검색 카드"
+                        f" detail_call(메타 호출)의 응답에서 한 번에 알 수 있습니다.",
+                "add_params": {step: "ALL"}}
+    if found and found.get("cause") == "request" and "NO_MANDATORY" not in text and len(given) >= 2:
+        return {**found, "next": f"{found['next']} {given[-1]}까지 번호 인자를 보냈습니다. 표의 분류축 수보다 많이 보내도 기관이"
+                f" 거절하니, 축 수(검색 카드 detail_call 응답의 분류 구분 종류 수)를 확인하고 넘치면 {given[-1]}부터 빼세요."}
+    return found
+
+
 def _page_size_advice(sent: dict[str, str] | None, text: str) -> str:
     """기관 문구가 쪽 크기 상한을 밝힌 경우만 줄이라고 안내한다."""
     if _PAGE_SIZE_TEXT.search(text):
@@ -214,6 +258,8 @@ def diagnose(result: Any, sent: dict[str, str] | None = None, *,
             found = {"cause": "request", "next": f"기관은 필수 입력 누락으로 거절했지만 저장 명세에는 {scope}이(가) 선택입니다."
                      + (" 명세와 실제 요구의 불일치입니다." if named else " 명세와 실제 요구의 불일치 가능성이 있습니다.")
                      + " 기관 문구의 대상 인자·조건부 필수·짝 입력을 확인하세요. 선택 인자 제거는 시험일 뿐 성공을 보장하지 않습니다."}
+    if not result.ok and operation:
+        found = _axis_gap(result, sent, operation, found)
     # no_match는 기관이 그 지역 이름으로 행을 줬고 로컬 match만 0건인 경우다. 지역 표기를 의심할 근거가 없다.
     if found and found.get("cause") in ("empty", "no_data"):
         notes = []

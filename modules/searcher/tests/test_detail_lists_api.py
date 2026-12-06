@@ -593,7 +593,8 @@ def test_detail_failure_preserves_results_and_existing_guidance(app_client, monk
     assert after == before and "guidance_candidate" in after
 
 
-def cross_document_generation(corpus, extra_required=False, data_required=("id", "period", "classification")):
+def cross_document_generation(corpus, extra_required=False, data_required=("id", "period", "classification"),
+                              data_optional=(), detail_fields=()):
     root, _ = publish(corpus, [("001", "주거 통계")])
     manifest_path = root / "generations/one/manifest.json"
     manifest = json.loads(manifest_path.read_bytes())
@@ -603,9 +604,15 @@ def cross_document_generation(corpus, extra_required=False, data_required=("id",
         ("detail_target", "19990002", "Metadata", ["id"] + (["missing"] if extra_required else [])),
         ("data_target", "19990003", "ReadData", list(data_required)),
     ):
+        params = [{"name": n, "required": True} for n in required]
+        fields = []
+        if key == "data_target":
+            params += [{"name": n, "required": False} for n in data_optional]
+        else:
+            fields = [{"name": n} for n in detail_fields]
         raw = {"api_id": api_id, "api_type": "openapi_new", "info": {"license": {"redistributable": False}},
                "api_spec": {"operations": [{"operation_id": op_name, "method": "GET", "url": "https://apis.data.go.kr/fake/" + op_name,
-                                             "request_params": [{"name": n, "required": True} for n in required], "response_fields": []}]}}
+                                             "request_params": params, "response_fields": fields}]}}
         path = corpus[0] / "openapi_new" / (api_id + ".json")
         put(path, raw)
         profile[key] = {"source": "openapi_new", "api_id": api_id, "api_spec_hash": digest(raw["api_spec"])}
@@ -670,6 +677,32 @@ def test_data_access_without_known_period_code_keeps_old_shape(corpus, period):
     [row] = DetailListRetriever().search("분류 경로 2024년")[0]
     assert set(row["data_access"]["missing_params"]) == {"objL1", "prdSe", "newEstPrdCnt"}
     assert "period_params" not in row["data_access"] and "period_basis" not in row["data_access"]
+
+
+AXIS_FAMILY = ("id", "objL1", "prdSe", "newEstPrdCnt"), tuple(f"objL{n}" for n in range(2, 9))
+
+
+@pytest.mark.parametrize("required,optional,detail_fields,expected", [
+    # 번호 붙은 인자가 첫째만 필수인 연산에 메타 호출이 분류 구분·코드 열을 내면 묶음을 싣는다
+    (*AXIS_FAMILY, ("OBJ_ID", "ITM_ID", "OBJ_NM"), [f"objL{n}" for n in range(1, 9)]),
+    # 반대 사례: 묶음이 없거나, 둘뿐이거나, 번호가 이어지지 않거나, 메타 호출이 열을 내지 않으면 싣지 않는다
+    (AXIS_FAMILY[0], (), ("OBJ_ID", "ITM_ID"), None),
+    (AXIS_FAMILY[0], ("objL2",), ("OBJ_ID", "ITM_ID"), None),
+    (AXIS_FAMILY[0], ("objL2", "objL4", "objL5"), ("OBJ_ID", "ITM_ID"), None),
+    (AXIS_FAMILY[0], AXIS_FAMILY[1], (), None),
+    (AXIS_FAMILY[0], AXIS_FAMILY[1], ("OBJ_ID",), None),
+    # 둘째부터도 필수라고 명세가 적었으면 이미 필수 목록에 있어 따로 싣지 않는다
+    (("id", "objL1", "objL2", "objL3", "prdSe"), (), ("OBJ_ID", "ITM_ID"), None),
+])
+def test_data_access_names_the_axis_params_the_spec_marks_optional_after_the_first(corpus, required, optional, detail_fields, expected):
+    cross_document_generation(corpus, data_required=required, data_optional=optional, detail_fields=detail_fields)
+    build(corpus)
+    [row] = DetailListRetriever().search("분류 경로")[0]
+    access = row["data_access"]
+    assert (access["axes"]["params"] if "axes" in access else None) == expected
+    if expected:
+        assert access["axes"] == {"params": expected, "axis_field": "OBJ_ID", "code_field": "ITM_ID"}
+        assert "objL2" not in access["missing_params"]   # 선택 인자는 필수 누락 목록에 섞지 않는다
 
 
 def test_cross_document_missing_required_input_and_changed_target_are_excluded(corpus):
@@ -889,3 +922,30 @@ def test_public_view_filters_items_before_the_limit_so_hidden_parents_do_not_tak
     on = app_client.post("/search", json=body).json()
     assert len(on["detail_items"]) == 3 and {row["service_id"] for row in on["detail_items"]} == {"openapi_old:19990002"}
     assert on["detail_items_status"]["restricted_lists"] == [{"service_id": "openapi_new:19990001", "list_id": "flat"}]
+
+
+def test_period_rerank_does_not_overturn_topic_relevance_beyond_a_band(corpus):
+    # 주제 낱말이 모두 걸린 ends_before 카드(01)가 낱말 하나만 걸린 covers 카드(02·03)에 밀리지 않고, 비슷한 관련도에선 covers가 앞선다.
+    root, _ = publish(corpus, [("01", "청년 창업 지원금"), ("02", "청년 안내"), ("03", "창업 안내"), ("04", "청년 창업 지원금 현황")])
+    enrich(root, "span", [periods("01", ("년", "2015", "2020")), periods("02", ("년", "2015", "2026")),
+                          periods("03", ("년", "2015", "2026")), periods("04", ("년", "2015", "2026"))])
+    build(corpus)
+    ranked = [row["item_id"] for row in DetailListRetriever().search("청년 창업 지원금 2025년")[0]]
+    assert ranked[:2] == ["04", "01"] and ranked.index("01") < ranked.index("02")
+
+
+def test_period_argument_drives_period_fit_and_ranking_like_a_year_in_the_query(corpus):
+    root, _ = publish(corpus, [(f"0{n}", f"지원 항목{n}") for n in range(1, 4)])
+    enrich(root, "span", [periods("01", ("년", "2015", "2020")), periods("02", ("년", "2015", "2020")),
+                          periods("03", ("년", "2015", "2026"))])
+    build(corpus)
+    retriever = DetailListRetriever()
+    by_year = retriever.search("지원 2025년")[0]
+    by_argument = retriever.search("지원 항목", period="2025")[0]
+    assert [(r["item_id"], r["period_fit"]) for r in by_argument] == [(r["item_id"], r["period_fit"]) for r in by_year] \
+        == [("03", "covers"), ("01", "ends_before"), ("02", "ends_before")]
+    overridden = retriever.search("지원 2018년", period="2025")[0]
+    assert [r["item_id"] for r in overridden] == ["03", "01", "02"]
+    # 인자가 없으면 현행과 같다: 연도 없는 질의는 period_fit도 순서 바꿈도 없다
+    plain = retriever.search("지원 항목")[0]
+    assert [r["item_id"] for r in plain] == ["01", "02", "03"] and all("period_fit" not in r for r in plain)

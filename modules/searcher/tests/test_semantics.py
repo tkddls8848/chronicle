@@ -1012,3 +1012,25 @@ def test_a_pre_reform_province_scope_is_ancestor_evidence_for_a_district_not_a_c
     # 옛 시도로 물으면 그 시도 문서는 그대로 덮음이다
     province = region_inventory("전남 병원", ["전남"], path, offset=0)
     assert {row["service_id"] for row in province["documents"]["confirmed"]} >= {"fileData_csv:province", "fileData_csv:district"}
+
+
+@pytest.mark.parametrize("argument,query,expected", [
+    ("2025", "통계", ("2025-01-01", "2025-12-31", "year")),
+    ("2023~2025", "통계", ("2023-01-01", "2025-12-31", "year")),
+    ("2025-03", "통계", ("2025-03-01", "2025-03-31", "month")),
+    ("202503", "통계", ("2025-03-01", "2025-03-31", "month")),
+    ("2024-01~2025-06", "통계", ("2024-01-01", "2025-06-30", "month")),
+    ("2025", "2019년 통계", ("2025-01-01", "2025-12-31", "year")),     # 인자가 질의 문자열의 기간보다 앞선다
+    (None, "2019년 통계", ("2019-01-01", "2019-12-31", "year")),       # 인자 없음은 현행과 같다
+    ("", "2019년 통계", ("2019-01-01", "2019-12-31", "year")),
+    ("2025~2023", "2019년 통계", ("2019-01-01", "2019-12-31", "year")),  # 읽히지 않는 인자는 질의 해석으로 넘어간다
+    ("2025-13", "통계", None),
+    ("작년", "통계", None),
+])
+def test_period_argument_takes_precedence_over_the_query_text(argument, query, expected):
+    from backend.catalog.scope_eligibility import requested_scope
+    found = requested_scope(query, [], argument)["period"]
+    if expected is None:
+        assert found is None
+    else:
+        assert (found["start"], found["end"], found["precision"]) == expected

@@ -383,6 +383,17 @@ def test_region_inventory_projection_stays_in_budget_and_resumes_without_gaps(mo
     assert "region_inventory_offset" not in bodies[0] and len(bodies) == pages
 
 
+def test_period_argument_is_forwarded_as_time_range_and_checked(monkeypatch):
+    bodies = []
+    _search_with_closed_list(monkeypatch, _closed_list(2), bodies)
+    mcp = server.create_server()
+    asyncio.run(mcp.call_tool("search_api_docs", {"query": "서울 q", "period": "2023~2025"}))
+    asyncio.run(mcp.call_tool("search_api_docs", {"query": "서울 q"}))
+    assert bodies[0]["time_range"] == "2023~2025" and "time_range" not in bodies[1]    # 인자 없음은 현행과 같다
+    with pytest.raises(Exception, match="period"):
+        asyncio.run(mcp.call_tool("search_api_docs", {"query": "서울 q", "period": "작년"}))
+
+
 def test_region_inventory_offset_is_forwarded_and_checked(monkeypatch):
     bodies = []
     _search_with_closed_list(monkeypatch, _closed_list(5), bodies)

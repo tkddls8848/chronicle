@@ -23,6 +23,8 @@ SAME_TITLE_ALTERNATIVE_LIMIT = 3
 # 질의 기간이 정해지면 수록 기간이 맞지 않는 카드가 상위를 채울 수 있어, 상한 전에 이 배수만큼 제목 묶음을 넓게 받아 재순위한다.
 PERIOD_POOL_FACTOR = 8
 OUT_OF_PERIOD = ("ends_before", "starts_after")
+# 수록 기간이 질의 기간 밖인 카드는 관련도에 이 배수를 곱해 순서를 매긴다. 기간이 맞아도 주제가 이 띠보다 더 약한 카드는 앞서지 못한다.
+OUT_OF_PERIOD_WEIGHT = 0.7
 
 
 def _period_facts(row, list_key, requested, period_lists):
@@ -100,7 +102,7 @@ class DetailListRetriever:
                 self._list_metadata.clear()
             return self._snapshot
 
-    def search(self, query, *, matches=None, redistributable_only=False):
+    def search(self, query, *, matches=None, redistributable_only=False, period=None):
         status = {"state": "unavailable", "method": "bm25", "returned": 0, "truncated": False,
                   "excluded_lists": [], "incomplete_lists": 0, "quarantined_lists": [], "collecting_lists": [],
                   "scope": "collected_eligible_lists", "searched_lists": 0, "note": NOTE}
@@ -110,7 +112,7 @@ class DetailListRetriever:
             avg = records.average()
             eligible = {}
             relevance = QueryRelevance(query, [])
-            requested = (requested_scope(query, [])["period"] or {})
+            requested = (requested_scope(query, [], period)["period"] or {})
             requested = requested if requested.get("resolved") else None
             enriched = manifest.get("enrichment_coverage", {})
             period_lists = {key for key, found in enriched.items() if any(value.get("period") for value in found.values())}
@@ -197,11 +199,12 @@ class DetailListRetriever:
                         **_period_facts(row, matched_records[candidate[3]]["list_key"], requested, period_lists)}))
                 title_counts[key] += 1
             if requested:
-                # 수록 기간이 질의 기간 밖인 카드만 뒤로 보낸다. 같은 부류 안의 순서(BM25)는 그대로다(안정 정렬).
-                def outside(entry):
+                # 수록 기간이 질의 기간 밖인 카드는 관련도를 OUT_OF_PERIOD_WEIGHT배로 낮춰 순서를 매긴다(주제가 훨씬 강하면 뒤로 밀리지 않는다).
+                def rank(entry):
                     record = matched_records[entry[0][3]]
-                    return _period_facts(record["row"], record["list_key"], requested, period_lists).get("period_fit") in OUT_OF_PERIOD
-                grouped.sort(key=outside)
+                    fit_name = _period_facts(record["row"], record["list_key"], requested, period_lists).get("period_fit")
+                    return (entry[0][0], entry[0][1] * OUT_OF_PERIOD_WEIGHT if fit_name in OUT_OF_PERIOD else entry[0][1])
+                grouped.sort(key=rank)
             selected = grouped[:config.DETAIL_LIST_RESULT_LIMIT]
             status["truncated"] = len(grouped) > len(selected)
             result = []

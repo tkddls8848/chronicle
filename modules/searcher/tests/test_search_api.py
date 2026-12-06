@@ -344,6 +344,11 @@ def test_search_scope_check_describes_returned_candidates_and_never_changes_rank
     assert check["requested_scope"]["period"]["start"] == "2023-01-01"
     assert check["documents"] == {"checked": len(body["results"]), "compatible": 1, "disjoint": 1, "unknown": 1}
 
+    # 구조화 기간 인자는 질의 문자열의 연도보다 앞서 범위 사실에 쓰이고, 없으면 질의 해석 그대로다.
+    given = app_client.post("/search", json={**request, "time_range": "2019"}).json()["scope_check"]
+    assert given["requested_scope"]["period"]["start"] == "2019-01-01" and given["documents"]["disjoint"] == 2
+    assert app_client.post("/search", json={**request, "time_range": "작년"}).status_code == 422
+
     def failing(*args, **kwargs):
         raise RuntimeError("scope failed")
     monkeypatch.setattr(main, "scope_check", failing)

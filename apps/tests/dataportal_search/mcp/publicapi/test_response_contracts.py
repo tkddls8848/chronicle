@@ -385,6 +385,49 @@ def test_unknown_field_diagnosis_only_suggests_the_same_normalized_name(wanted, 
         assert "다시 주세요" not in hint
 
 
+def _axis_operation(optional_from=2, last=8):
+    doc = detail_document([endpoint()], [request_field("GET /getList", "orgId", required=True),
+                                          request_field("GET /getList", "objL1", required=True),
+                                          *[request_field("GET /getList", f"objL{n}") for n in range(optional_from, last + 1)]])
+    return operations_from_detail(doc)[0]
+
+
+_REFUSALS = {"NO_MAN": "필수 요청 인자가 빠졌습니다(NO_MANDATORY_REQUEST_PARAMETERS_ERROR).",
+             "INVALI": "잘못된 요청 인자입니다(INVALID_REQUEST_PARAMETER_ERROR)."}
+
+
+def _provider_refusal(code, message, error):
+    return PublicApiResult("openapi_new:1", "getList", False, 200, "application/json", {}, "", False, error,
+                           {"provider_result": {"resultCode": code, "resultMsg": message}})
+
+
+@pytest.mark.parametrize("sent,message,cause,added,hint", [
+    # 번호 인자 묶음의 첫째만 보내고 필수 누락을 받으면 다음 번호를 더한 틀을 준다
+    ({"orgId": "1", "objL1": "ALL"}, "NO_MANDATORY_REQUEST_PARAMETER_ERROR", "axis_param_missing", {"objL2": "ALL"}, "objL2"),
+    ({"orgId": "1", "objL1": "ALL", "objL2": "ALL"}, "NO_MANDATORY_REQUEST_PARAMETER_ERROR", "axis_param_missing", {"objL3": "ALL"}, "objL3"),
+    # 반대 사례: 번호 인자를 하나도 안 보냈거나 건너뛰어 보냈으면 이 안내가 아니다
+    ({"orgId": "1"}, "NO_MANDATORY_REQUEST_PARAMETER_ERROR", "request", None, None),
+    ({"orgId": "1", "objL1": "ALL", "objL3": "ALL"}, "NO_MANDATORY_REQUEST_PARAMETER_ERROR", "request", None, None),
+    # 인자 거절은 번호 인자를 둘 이상 보냈을 때만 축 수 초과를 덧붙인다
+    ({"orgId": "1", "objL1": "ALL", "objL2": "ALL"}, "INVALID_REQUEST_PARAMETER_ERROR", "request", None, "objL2부터 빼세요"),
+    ({"orgId": "1", "objL1": "ALL"}, "INVALID_REQUEST_PARAMETER_ERROR", "request", None, "!objL1부터"),
+])
+def test_axis_param_gap_gets_a_structured_diagnosis_and_next_frame(sent, message, cause, added, hint):
+    result = _provider_refusal("11" if "MANDATORY" in message else "10", message, _REFUSALS[message[:6]])
+    found = diagnose(result, sent, operation=_axis_operation())
+    assert found["cause"] == cause and found.get("add_params") == added
+    if hint:
+        assert (hint[1:] not in found["next"]) if hint.startswith("!") else (hint in found["next"])
+
+
+def test_numbered_params_that_are_required_or_too_few_are_not_an_axis_family():
+    sent = {"orgId": "1", "objL1": "ALL"}
+    result = _provider_refusal("11", "NO_MANDATORY_REQUEST_PARAMETER_ERROR", _REFUSALS["NO_MAN"])
+    assert diagnose(result, sent, operation=_axis_operation(last=2))["cause"] == "request"     # 둘뿐
+    doc = detail_document([endpoint()], [request_field("GET /getList", f"objL{n}", required=True) for n in range(1, 5)])
+    assert diagnose(result, sent, operation=operations_from_detail(doc)[0])["cause"] == "request"  # 모두 필수
+
+
 @pytest.mark.parametrize("role,params,expected", [
     ("page", {}, "1"),
     ("page", {"cursor": "3"}, "3"),
