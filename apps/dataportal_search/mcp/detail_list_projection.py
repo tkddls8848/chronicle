@@ -111,6 +111,9 @@ def _same_title_alternatives(row):
     return result
 
 
+_PERIOD_BASIS = ("requested", "latest_covered", "nearest_covered_not_requested")
+
+
 def _card(row):
     if not isinstance(row, dict):
         raise ValueError()
@@ -181,6 +184,12 @@ def _card(row):
         result["data_access"] = {"service_id": target, "operation_id": access["operation_id"], "status": "needs_input",
                                  "missing_params": [str(n) for n in access.get("missing_params", []) if _NAME.fullmatch(str(n))][:20],
                                  "note": "분류·항목·기간은 메타 연산에서 확인 후 자료를 조회하세요. 계층·소계·가산 관계는 미확인입니다."}
+        found = access.get("period_params")
+        if isinstance(found, dict) and found and access.get("period_basis") in _PERIOD_BASIS:
+            # 수록기간 보강에서 채운 기간·주기 인자. nearest_covered_not_requested는 질의 시점이 아니라 수록 끝(시작) 시점이다.
+            result["data_access"]["period_params"] = {str(n): str(v)[:16] for n, v in list(found.items())[:4]
+                                                      if _NAME.fullmatch(str(n))}
+            result["data_access"]["period_basis"] = access["period_basis"]
     coverage = result["coverage"]
     if row.get("coverage", {}).get("partial") is True and not coverage["scan_complete"]:
         coverage["partial"] = True

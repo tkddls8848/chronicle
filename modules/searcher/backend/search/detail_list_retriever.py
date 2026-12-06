@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..catalog.detail_lists import exclusion, failure_reason, freshness, load_list, read_checked, roots, safe_path, check_file
 from ..catalog.enrichment_results import fit
+from ..catalog.period_access import fill as fill_period_access
 from ..catalog.scope_eligibility import requested_scope
 from ..core import config
 from ..indexing.detail_list_builder import read_index
@@ -19,6 +20,9 @@ from .relevance import QueryRelevance
 
 NOTE = "수집 시각 기준 제목·분류·짧은 설명 낱말 검색이라 놓칠 수 있으며, 여기에 없다고 해당 문서에 없다고 판단하지 마세요. 같은 분류의 다른 항목은 sibling_call 또는 classification_paths의 id로 그 문서의 목록 연산을 확인하세요."
 SAME_TITLE_ALTERNATIVE_LIMIT = 3
+# 질의 기간이 정해지면 수록 기간이 맞지 않는 카드가 상위를 채울 수 있어, 상한 전에 이 배수만큼 제목 묶음을 넓게 받아 재순위한다.
+PERIOD_POOL_FACTOR = 8
+OUT_OF_PERIOD = ("ends_before", "starts_after")
 
 
 def _period_facts(row, list_key, requested, period_lists):
@@ -157,7 +161,8 @@ class DetailListRetriever:
             matched_records = {}
             df = records.frequencies(tokens)
             for index, record, length, counter in records.candidates(
-                    tokens, query.strip(), eligible=eligible, limit=config.DETAIL_LIST_RESULT_LIMIT):
+                    tokens, query.strip(), eligible=eligible,
+                    limit=config.DETAIL_LIST_RESULT_LIMIT * (PERIOD_POOL_FACTOR if requested else 1)):
                 item = eligible.get(record["list_key"])
                 if item is None:
                     continue
@@ -191,6 +196,12 @@ class DetailListRetriever:
                         **{name: row[name] for name in ("service_id", "list_id", "item_id", "detail_call", "license")},
                         **_period_facts(row, matched_records[candidate[3]]["list_key"], requested, period_lists)}))
                 title_counts[key] += 1
+            if requested:
+                # 수록 기간이 질의 기간 밖인 카드만 뒤로 보낸다. 같은 부류 안의 순서(BM25)는 그대로다(안정 정렬).
+                def outside(entry):
+                    record = matched_records[entry[0][3]]
+                    return _period_facts(record["row"], record["list_key"], requested, period_lists).get("period_fit") in OUT_OF_PERIOD
+                grouped.sort(key=outside)
             selected = grouped[:config.DETAIL_LIST_RESULT_LIMIT]
             status["truncated"] = len(grouped) > len(selected)
             result = []
@@ -201,6 +212,8 @@ class DetailListRetriever:
                 if siblings:
                     row["sibling_call"] = siblings
                 row.update(_period_facts(row, record["list_key"], requested, period_lists))
+                if isinstance(row.get("data_access"), dict) and row.get("period"):
+                    row["data_access"] = fill_period_access(row["data_access"], row["period"], row.get("period_fit"), requested)
                 row.pop("enrichments", None)
                 row.pop("key", None)
                 row.pop("row_hash", None)

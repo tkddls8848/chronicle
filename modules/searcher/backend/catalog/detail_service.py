@@ -232,8 +232,9 @@ def _agency_source(source: str, info: dict[str, Any]) -> dict[str, Any]:
             raise ValueError('multiple or malformed URL')
         parts = urlsplit(url)
         host = (parts.hostname or '').encode('idna').decode('ascii').lower()
-        if (parts.scheme != 'https' or parts.username is not None or parts.password is not None
-                or parts.port not in (None, 443) or not host or '.' not in host
+        # 기관 안내 페이지는 http로만 열린 곳이 많다. 읽기 쪽이 공용 호스트만 받고 인증값을 보내지 않으므로 기본 포트의 http도 받는다.
+        if (parts.scheme not in ('http', 'https') or parts.username is not None or parts.password is not None
+                or parts.port not in (None, 80 if parts.scheme == 'http' else 443) or not host or '.' not in host
                 or host.endswith('.') or host == 'localhost'
                 or host.endswith(('.localhost', '.local', '.internal', '.test', '.invalid', '.example', '.home.arpa'))
                 or re.fullmatch(r'(?:0x[0-9a-f]+|[0-9]+)(?:\.(?:0x[0-9a-f]+|[0-9]+)){0,3}', host)

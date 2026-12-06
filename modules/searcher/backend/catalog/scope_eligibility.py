@@ -11,7 +11,7 @@ import re
 from datetime import date
 
 from .coverage_regions import declared_region, query_scope_region, region_relation
-from .document_coverage import declared_time_span, period_relation, scan_periods
+from .document_coverage import _BARE_NUMBER, declared_time_span, period_relation, scan_periods
 
 UNIVERSE = "retrieved_candidates"
 LIMITATIONS = ["retrieved_candidates_only", "inventory_not_checked", "index_generation_not_bound"]
@@ -22,11 +22,28 @@ _OPEN_AFTER = re.compile(r"\s*(?:이후|이전|이래|이상|이하|이내|전�
 _FROM, _UNTIL = re.compile(r"\s*부터"), re.compile(r"\s*까지")
 
 
+# 년 표기 없는 단독 4자리 연도꼴 숫자: 앞은 글머리·공백·한글, 뒤는 공백·글끝일 때만 연으로 읽는다.
+# 붙은 숫자·구분자·단위(번호·금액·날짜 조각)는 연이 아니다.
+_BARE_YEAR = re.compile(r"(?<![^\s가-힣])(?P<y>(?:19|20)\d{2})(?=\s|$)")
+
+
+def _bare_year_period(query, scan):
+    """다른 기간 표기·연도꼴 숫자가 없고 단독 연도꼴 숫자가 하나뿐일 때 그 연의 기간. 아니면 None."""
+    if scan["tokens"] or scan["invalid"] or len(_BARE_NUMBER.findall(query)) != 1:
+        return None
+    found = _BARE_YEAR.search(query)
+    if not found:
+        return None
+    year = int(found.group("y"))
+    return {"resolved": True, "start": date(year, 1, 1).isoformat(), "end": date(year, 12, 31).isoformat(),
+            "precision": "year"}
+
+
 def _period_request(query):
     scan = scan_periods(query)
     tokens = scan["tokens"]
     if scan["invalid"] or scan["ambiguous"]:
-        return {"resolved": False, "reason": "ambiguous_period"}
+        return _bare_year_period(query, scan) or {"resolved": False, "reason": "ambiguous_period"}
     if not tokens:
         return None
     starts, ends = [], []

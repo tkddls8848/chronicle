@@ -109,7 +109,8 @@ def test_link_agency_source_uses_only_explicit_safe_info_url(tmp_path, monkeypat
     monkeypatch.setattr(provider, '_catalog_builder', lambda: SimpleNamespace(build=lambda sid: {'service_id': sid}))
     cases = [
         ('https://agency.go.kr/page?id=1', True),
-        ('http://agency.go.kr/page', False), ('https://10.0.0.1/page', False),
+        ('http://agency.go.kr/page', True), ('http://agency.go.kr:8080/page', False), ('ftp://agency.go.kr/page', False),
+        ('http://10.0.0.1/page', False), ('https://10.0.0.1/page', False),
         ('https://[::1]/page', False), ('https://user@agency.go.kr/page', False),
         ('https://agency.go.kr:444/page', False), ('https://agency.go.kr/page?serviceKey=x', False),
         ('https://agency.go.kr/page?OC=x', False), ('https://agency.go.kr/page;jsessionid=x', False),

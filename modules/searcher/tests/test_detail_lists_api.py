@@ -593,7 +593,7 @@ def test_detail_failure_preserves_results_and_existing_guidance(app_client, monk
     assert after == before and "guidance_candidate" in after
 
 
-def cross_document_generation(corpus, extra_required=False):
+def cross_document_generation(corpus, extra_required=False, data_required=("id", "period", "classification")):
     root, _ = publish(corpus, [("001", "주거 통계")])
     manifest_path = root / "generations/one/manifest.json"
     manifest = json.loads(manifest_path.read_bytes())
@@ -601,7 +601,7 @@ def cross_document_generation(corpus, extra_required=False):
     targets = {}
     for key, api_id, op_name, required in (
         ("detail_target", "19990002", "Metadata", ["id"] + (["missing"] if extra_required else [])),
-        ("data_target", "19990003", "ReadData", ["id", "period", "classification"]),
+        ("data_target", "19990003", "ReadData", list(data_required)),
     ):
         raw = {"api_id": api_id, "api_type": "openapi_new", "info": {"license": {"redistributable": False}},
                "api_spec": {"operations": [{"operation_id": op_name, "method": "GET", "url": "https://apis.data.go.kr/fake/" + op_name,
@@ -640,6 +640,36 @@ def test_cross_document_binding_is_ready_only_for_metadata_and_keeps_source_perm
     assert rows[0]["data_access"]["status"] == "needs_input"
     assert set(rows[0]["data_access"]["missing_params"]) == {"period", "classification"}
     assert len(rows[0]["classification_paths"]) == 2
+
+
+@pytest.mark.parametrize("cycles,query,filled,basis", [
+    # 수록주기 표기마다 조회 주기 코드가 정해지고, 질의 기간을 덮으면 요청 시점으로 채운다
+    ([("년", "2005", "2024")], "분류 경로 2024년", {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"}, "requested"),
+    ([("월", "2012.07", "2026.10")], "분류 경로 2025년", {"prdSe": "M", "startPrdDe": "202501", "endPrdDe": "202512"}, "requested"),
+    ([("5년", "2010", "2020")], "분류 경로 2020년", {"prdSe": "F", "startPrdDe": "2020", "endPrdDe": "2020"}, "requested"),
+    # 수록 끝이 질의 기간보다 앞이면 수록 끝 시점으로 채우고 요청 시점의 대체임을 표시한다
+    ([("년", "2005", "2024")], "분류 경로 2026년", {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"}, "nearest_covered_not_requested"),
+    # 질의에 기간이 없으면 수록 끝 시점
+    ([("년", "2005", "2024")], "분류 경로", {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"}, "latest_covered"),
+])
+def test_period_enrichment_fills_period_params_of_data_access(corpus, cycles, query, filled, basis):
+    cross_document_generation(corpus, data_required=("id", "objL1", "prdSe", "newEstPrdCnt"))
+    enrich(corpus[1] / "openapi_new/19990001/flat", "span", [periods("001", *cycles)])
+    build(corpus)
+    [row] = DetailListRetriever().search(query)[0]
+    access = row["data_access"]
+    assert set(access["missing_params"]) == {"objL1"} and access["period_params"] == filled and access["period_basis"] == basis
+
+
+@pytest.mark.parametrize("period", [None, [("분기", "2000 1/4", "2024 4/4")]])
+def test_data_access_without_known_period_code_keeps_old_shape(corpus, period):
+    cross_document_generation(corpus, data_required=("id", "objL1", "prdSe", "newEstPrdCnt"))
+    if period:
+        enrich(corpus[1] / "openapi_new/19990001/flat", "span", [periods("001", *period)])
+    build(corpus)
+    [row] = DetailListRetriever().search("분류 경로 2024년")[0]
+    assert set(row["data_access"]["missing_params"]) == {"objL1", "prdSe", "newEstPrdCnt"}
+    assert "period_params" not in row["data_access"] and "period_basis" not in row["data_access"]
 
 
 def test_cross_document_missing_required_input_and_changed_target_are_excluded(corpus):
@@ -784,6 +814,22 @@ def test_period_fit_states_and_same_title_alternatives_carry_period(corpus, monk
     alternatives = {a["item_id"]: (a["period"][0]["end"], a["period_fit"]) for a in group["same_title_alternatives"]}
     own = {group["item_id"]: (group["period"][0]["end"], group["period_fit"])}
     assert {**own, **alternatives} == {"11": ("2023", "ends_before"), "12": ("2026", "covers"), "13": ("2040", "starts_after")}
+
+
+def test_query_period_ranks_covering_cards_before_ends_before_cards_ahead_of_the_limit(corpus, monkeypatch):
+    from backend.core import config
+    monkeypatch.setattr(config, "DETAIL_LIST_RESULT_LIMIT", 2)
+    root, _ = publish(corpus, [(f"0{n}", f"지원 항목{n}") for n in range(1, 8)])
+    # 01~04는 수록 끝이 질의 연도보다 앞, 05는 덮음, 06은 보강 칸 없음(미확인), 07은 보강 없는 시작 이후
+    enrich(root, "span", [periods(f"0{n}", ("년", "2015", "2020")) for n in range(1, 5)] +
+           [periods("05", ("년", "2015", "2026")), periods("07", ("년", "2030", "2031"))])
+    build(corpus)
+    ranked = [row["item_id"] for row in DetailListRetriever().search("지원 2025년")[0]]
+    assert ranked == ["05", "06"]                      # covers·미확인이 ends_before·starts_after 앞, 같은 부류 안은 기존 순서
+    plain = [row["item_id"] for row in DetailListRetriever().search("지원")[0]]
+    assert plain == ["01", "02"]                      # 질의에 기간이 없으면 순서 불변
+    undated = [row["item_id"] for row in DetailListRetriever().search("지원 항목")[0]]
+    assert undated == ["01", "02"]
 
 
 def test_lists_without_results_keep_old_behavior_and_changed_results_rebuild_without_retokenizing(corpus, monkeypatch):

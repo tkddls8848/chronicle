@@ -247,6 +247,19 @@ def test_list_metadata_is_shared_compact_cards_warn_only_for_stale_lists_and_kee
     assert project_detail_items(payload)["detail_items"][2]["stale"] is True
 
 
+def test_data_access_projects_period_params_only_with_a_known_basis():
+    row = card()
+    row["data_access"] = {"service_id": "openapi_new:19990003", "operation_id": "ReadData", "missing_params": ["objL1"],
+                          "period_params": {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"},
+                          "period_basis": "nearest_covered_not_requested"}
+    [projected] = project_detail_items({"detail_items": [row], "detail_items_status": {"state": "ready"}})["detail_items"]
+    assert projected["data_access"]["period_params"] == row["data_access"]["period_params"]
+    assert projected["data_access"]["period_basis"] == "nearest_covered_not_requested"
+    row["data_access"]["period_basis"] = "unknown_basis"       # 모르는 근거면 채움 틀을 싣지 않는다
+    [plain] = project_detail_items({"detail_items": [row], "detail_items_status": {"state": "ready"}})["detail_items"]
+    assert "period_params" not in plain["data_access"] and "period_basis" not in plain["data_access"]
+
+
 @pytest.mark.parametrize("param", ["cond[서비스ID::EQ]", "cond[recordId::EQ]"])
 def test_condition_detail_call_keeps_unicode_params_and_bounded_description(search, monkeypatch, param):
     item = card()
