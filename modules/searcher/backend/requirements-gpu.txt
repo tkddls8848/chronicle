@@ -1,0 +1,11 @@
+# GPU(CUDA) 빌드 전용 ONNX Runtime — NVIDIA GPU와 호환 CUDA/cuDNN 필요.
+# 기본 requirements.txt 설치 후 CPU package를 GPU package로 교체한다:
+#
+#   pip uninstall -y onnxruntime
+#   pip install -r backend/requirements-gpu.txt
+#
+# 설치 확인:
+#   python -c "import onnxruntime as o; print(o.get_available_providers())"
+# 출력에 CUDAExecutionProvider가 있어야 한다.
+
+onnxruntime-gpu>=1.20.0

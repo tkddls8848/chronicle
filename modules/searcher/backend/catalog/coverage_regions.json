@@ -1,0 +1,2588 @@
+[
+  {
+    "name": "서울특별시",
+    "full_name": "서울특별시",
+    "code": "11000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "종로구",
+    "full_name": "서울특별시 종로구",
+    "code": "11110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "서울특별시 중구",
+    "code": "11140",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "용산구",
+    "full_name": "서울특별시 용산구",
+    "code": "11170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "성동구",
+    "full_name": "서울특별시 성동구",
+    "code": "11200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "광진구",
+    "full_name": "서울특별시 광진구",
+    "code": "11215",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동대문구",
+    "full_name": "서울특별시 동대문구",
+    "code": "11230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중랑구",
+    "full_name": "서울특별시 중랑구",
+    "code": "11260",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "성북구",
+    "full_name": "서울특별시 성북구",
+    "code": "11290",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강북구",
+    "full_name": "서울특별시 강북구",
+    "code": "11305",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "도봉구",
+    "full_name": "서울특별시 도봉구",
+    "code": "11320",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "노원구",
+    "full_name": "서울특별시 노원구",
+    "code": "11350",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "은평구",
+    "full_name": "서울특별시 은평구",
+    "code": "11380",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서대문구",
+    "full_name": "서울특별시 서대문구",
+    "code": "11410",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "마포구",
+    "full_name": "서울특별시 마포구",
+    "code": "11440",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "양천구",
+    "full_name": "서울특별시 양천구",
+    "code": "11470",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강서구",
+    "full_name": "서울특별시 강서구",
+    "code": "11500",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "구로구",
+    "full_name": "서울특별시 구로구",
+    "code": "11530",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "금천구",
+    "full_name": "서울특별시 금천구",
+    "code": "11545",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영등포구",
+    "full_name": "서울특별시 영등포구",
+    "code": "11560",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동작구",
+    "full_name": "서울특별시 동작구",
+    "code": "11590",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "관악구",
+    "full_name": "서울특별시 관악구",
+    "code": "11620",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서초구",
+    "full_name": "서울특별시 서초구",
+    "code": "11650",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강남구",
+    "full_name": "서울특별시 강남구",
+    "code": "11680",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "송파구",
+    "full_name": "서울특별시 송파구",
+    "code": "11710",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강동구",
+    "full_name": "서울특별시 강동구",
+    "code": "11740",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "전남광주통합특별시",
+    "full_name": "전남광주통합특별시",
+    "code": "12000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "광주광역시",
+    "full_name": "광주광역시",
+    "code": "29000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "전라남도",
+    "full_name": "전라남도",
+    "code": "46000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "목포시",
+    "full_name": "전남광주통합특별시 목포시",
+    "code": "12110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "목포시",
+    "full_name": "전라남도 목포시",
+    "code": "46110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "여수시",
+    "full_name": "전남광주통합특별시 여수시",
+    "code": "12130",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "여수시",
+    "full_name": "전라남도 여수시",
+    "code": "46130",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "순천시",
+    "full_name": "전남광주통합특별시 순천시",
+    "code": "12150",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "순천시",
+    "full_name": "전라남도 순천시",
+    "code": "46150",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "나주시",
+    "full_name": "전남광주통합특별시 나주시",
+    "code": "12170",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "나주시",
+    "full_name": "전라남도 나주시",
+    "code": "46170",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "광양시",
+    "full_name": "전남광주통합특별시 광양시",
+    "code": "12190",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "광양시",
+    "full_name": "전라남도 광양시",
+    "code": "46230",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "동구",
+    "full_name": "전남광주통합특별시 동구",
+    "code": "12210",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동구",
+    "full_name": "광주광역시 동구",
+    "code": "29110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "서구",
+    "full_name": "전남광주통합특별시 서구",
+    "code": "12240",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서구",
+    "full_name": "광주광역시 서구",
+    "code": "29140",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "남구",
+    "full_name": "전남광주통합특별시 남구",
+    "code": "12270",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남구",
+    "full_name": "광주광역시 남구",
+    "code": "29155",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "북구",
+    "full_name": "전남광주통합특별시 북구",
+    "code": "12300",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "북구",
+    "full_name": "광주광역시 북구",
+    "code": "29170",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "광산구",
+    "full_name": "전남광주통합특별시 광산구",
+    "code": "12330",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "광산구",
+    "full_name": "광주광역시 광산구",
+    "code": "29200",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "담양군",
+    "full_name": "전남광주통합특별시 담양군",
+    "code": "12710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "담양군",
+    "full_name": "전라남도 담양군",
+    "code": "46710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "곡성군",
+    "full_name": "전남광주통합특별시 곡성군",
+    "code": "12720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "곡성군",
+    "full_name": "전라남도 곡성군",
+    "code": "46720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "구례군",
+    "full_name": "전남광주통합특별시 구례군",
+    "code": "12730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "구례군",
+    "full_name": "전라남도 구례군",
+    "code": "46730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "고흥군",
+    "full_name": "전남광주통합특별시 고흥군",
+    "code": "12740",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "고흥군",
+    "full_name": "전라남도 고흥군",
+    "code": "46770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "보성군",
+    "full_name": "전남광주통합특별시 보성군",
+    "code": "12750",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "보성군",
+    "full_name": "전라남도 보성군",
+    "code": "46780",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "화순군",
+    "full_name": "전남광주통합특별시 화순군",
+    "code": "12760",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "화순군",
+    "full_name": "전라남도 화순군",
+    "code": "46790",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "장흥군",
+    "full_name": "전남광주통합특별시 장흥군",
+    "code": "12770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "장흥군",
+    "full_name": "전라남도 장흥군",
+    "code": "46800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "강진군",
+    "full_name": "전남광주통합특별시 강진군",
+    "code": "12780",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강진군",
+    "full_name": "전라남도 강진군",
+    "code": "46810",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "해남군",
+    "full_name": "전남광주통합특별시 해남군",
+    "code": "12790",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "해남군",
+    "full_name": "전라남도 해남군",
+    "code": "46820",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "영암군",
+    "full_name": "전남광주통합특별시 영암군",
+    "code": "12800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영암군",
+    "full_name": "전라남도 영암군",
+    "code": "46830",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "무안군",
+    "full_name": "전남광주통합특별시 무안군",
+    "code": "12810",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "무안군",
+    "full_name": "전라남도 무안군",
+    "code": "46840",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "함평군",
+    "full_name": "전남광주통합특별시 함평군",
+    "code": "12820",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "함평군",
+    "full_name": "전라남도 함평군",
+    "code": "46860",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "영광군",
+    "full_name": "전남광주통합특별시 영광군",
+    "code": "12830",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영광군",
+    "full_name": "전라남도 영광군",
+    "code": "46870",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "장성군",
+    "full_name": "전남광주통합특별시 장성군",
+    "code": "12840",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "장성군",
+    "full_name": "전라남도 장성군",
+    "code": "46880",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "완도군",
+    "full_name": "전남광주통합특별시 완도군",
+    "code": "12850",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "완도군",
+    "full_name": "전라남도 완도군",
+    "code": "46890",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "진도군",
+    "full_name": "전남광주통합특별시 진도군",
+    "code": "12860",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "진도군",
+    "full_name": "전라남도 진도군",
+    "code": "46900",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "신안군",
+    "full_name": "전남광주통합특별시 신안군",
+    "code": "12870",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "신안군",
+    "full_name": "전라남도 신안군",
+    "code": "46910",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "부산광역시",
+    "full_name": "부산광역시",
+    "code": "26000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "부산광역시 중구",
+    "code": "26110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서구",
+    "full_name": "부산광역시 서구",
+    "code": "26140",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동구",
+    "full_name": "부산광역시 동구",
+    "code": "26170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영도구",
+    "full_name": "부산광역시 영도구",
+    "code": "26200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "부산진구",
+    "full_name": "부산광역시 부산진구",
+    "code": "26230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동래구",
+    "full_name": "부산광역시 동래구",
+    "code": "26260",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남구",
+    "full_name": "부산광역시 남구",
+    "code": "26290",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "북구",
+    "full_name": "부산광역시 북구",
+    "code": "26320",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "해운대구",
+    "full_name": "부산광역시 해운대구",
+    "code": "26350",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "사하구",
+    "full_name": "부산광역시 사하구",
+    "code": "26380",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "금정구",
+    "full_name": "부산광역시 금정구",
+    "code": "26410",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강서구",
+    "full_name": "부산광역시 강서구",
+    "code": "26440",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "연제구",
+    "full_name": "부산광역시 연제구",
+    "code": "26470",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "수영구",
+    "full_name": "부산광역시 수영구",
+    "code": "26500",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "사상구",
+    "full_name": "부산광역시 사상구",
+    "code": "26530",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "기장군",
+    "full_name": "부산광역시 기장군",
+    "code": "26710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "대구광역시",
+    "full_name": "대구광역시",
+    "code": "27000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "대구광역시 중구",
+    "code": "27110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동구",
+    "full_name": "대구광역시 동구",
+    "code": "27140",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서구",
+    "full_name": "대구광역시 서구",
+    "code": "27170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남구",
+    "full_name": "대구광역시 남구",
+    "code": "27200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "북구",
+    "full_name": "대구광역시 북구",
+    "code": "27230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "수성구",
+    "full_name": "대구광역시 수성구",
+    "code": "27260",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "달서구",
+    "full_name": "대구광역시 달서구",
+    "code": "27290",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "달성군",
+    "full_name": "대구광역시 달성군",
+    "code": "27710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "군위군",
+    "full_name": "대구광역시 군위군",
+    "code": "27720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "인천광역시",
+    "full_name": "인천광역시",
+    "code": "28000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "제물포구",
+    "full_name": "인천광역시 제물포구",
+    "code": "28125",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "인천광역시 중구",
+    "code": "28110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "동구",
+    "full_name": "인천광역시 동구",
+    "code": "28140",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "영종구",
+    "full_name": "인천광역시 영종구",
+    "code": "28155",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "인천광역시 중구",
+    "code": "28110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "미추홀구",
+    "full_name": "인천광역시 미추홀구",
+    "code": "28177",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "연수구",
+    "full_name": "인천광역시 연수구",
+    "code": "28185",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남동구",
+    "full_name": "인천광역시 남동구",
+    "code": "28200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "부평구",
+    "full_name": "인천광역시 부평구",
+    "code": "28237",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "계양구",
+    "full_name": "인천광역시 계양구",
+    "code": "28245",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서해구",
+    "full_name": "인천광역시 서해구",
+    "code": "28275",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서구",
+    "full_name": "인천광역시 서구",
+    "code": "28260",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "검단구",
+    "full_name": "인천광역시 검단구",
+    "code": "28290",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서구",
+    "full_name": "인천광역시 서구",
+    "code": "28260",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json",
+    "valid_until": "2026-06-30"
+  },
+  {
+    "name": "강화군",
+    "full_name": "인천광역시 강화군",
+    "code": "28710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "옹진군",
+    "full_name": "인천광역시 옹진군",
+    "code": "28720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "대전광역시",
+    "full_name": "대전광역시",
+    "code": "30000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동구",
+    "full_name": "대전광역시 동구",
+    "code": "30110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "대전광역시 중구",
+    "code": "30140",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서구",
+    "full_name": "대전광역시 서구",
+    "code": "30170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "유성구",
+    "full_name": "대전광역시 유성구",
+    "code": "30200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "대덕구",
+    "full_name": "대전광역시 대덕구",
+    "code": "30230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "울산광역시",
+    "full_name": "울산광역시",
+    "code": "31000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중구",
+    "full_name": "울산광역시 중구",
+    "code": "31110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남구",
+    "full_name": "울산광역시 남구",
+    "code": "31140",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동구",
+    "full_name": "울산광역시 동구",
+    "code": "31170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "북구",
+    "full_name": "울산광역시 북구",
+    "code": "31200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "울주군",
+    "full_name": "울산광역시 울주군",
+    "code": "31710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "세종특별자치시",
+    "full_name": "세종특별자치시",
+    "code": "36000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "세종특별자치시",
+    "full_name": "세종특별자치시",
+    "code": "36110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "경기도",
+    "full_name": "경기도",
+    "code": "41000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "수원시",
+    "full_name": "경기도 수원시",
+    "code": "41110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "장안구",
+    "full_name": "경기도 수원시 장안구",
+    "code": "41111",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "권선구",
+    "full_name": "경기도 수원시 권선구",
+    "code": "41113",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "팔달구",
+    "full_name": "경기도 수원시 팔달구",
+    "code": "41115",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영통구",
+    "full_name": "경기도 수원시 영통구",
+    "code": "41117",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "성남시",
+    "full_name": "경기도 성남시",
+    "code": "41130",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "수정구",
+    "full_name": "경기도 성남시 수정구",
+    "code": "41131",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "중원구",
+    "full_name": "경기도 성남시 중원구",
+    "code": "41133",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "분당구",
+    "full_name": "경기도 성남시 분당구",
+    "code": "41135",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "의정부시",
+    "full_name": "경기도 의정부시",
+    "code": "41150",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "안양시",
+    "full_name": "경기도 안양시",
+    "code": "41170",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "만안구",
+    "full_name": "경기도 안양시 만안구",
+    "code": "41171",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동안구",
+    "full_name": "경기도 안양시 동안구",
+    "code": "41173",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "부천시",
+    "full_name": "경기도 부천시",
+    "code": "41190",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "원미구",
+    "full_name": "경기도 부천시 원미구",
+    "code": "41192",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "소사구",
+    "full_name": "경기도 부천시 소사구",
+    "code": "41194",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "오정구",
+    "full_name": "경기도 부천시 오정구",
+    "code": "41196",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "광명시",
+    "full_name": "경기도 광명시",
+    "code": "41210",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "평택시",
+    "full_name": "경기도 평택시",
+    "code": "41220",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동두천시",
+    "full_name": "경기도 동두천시",
+    "code": "41250",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "안산시",
+    "full_name": "경기도 안산시",
+    "code": "41270",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "상록구",
+    "full_name": "경기도 안산시 상록구",
+    "code": "41271",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "단원구",
+    "full_name": "경기도 안산시 단원구",
+    "code": "41273",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "고양시",
+    "full_name": "경기도 고양시",
+    "code": "41280",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "덕양구",
+    "full_name": "경기도 고양시 덕양구",
+    "code": "41281",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "일산동구",
+    "full_name": "경기도 고양시 일산동구",
+    "code": "41285",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "일산서구",
+    "full_name": "경기도 고양시 일산서구",
+    "code": "41287",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "과천시",
+    "full_name": "경기도 과천시",
+    "code": "41290",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "구리시",
+    "full_name": "경기도 구리시",
+    "code": "41310",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남양주시",
+    "full_name": "경기도 남양주시",
+    "code": "41360",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "오산시",
+    "full_name": "경기도 오산시",
+    "code": "41370",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "시흥시",
+    "full_name": "경기도 시흥시",
+    "code": "41390",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "군포시",
+    "full_name": "경기도 군포시",
+    "code": "41410",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "의왕시",
+    "full_name": "경기도 의왕시",
+    "code": "41430",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "하남시",
+    "full_name": "경기도 하남시",
+    "code": "41450",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "용인시",
+    "full_name": "경기도 용인시",
+    "code": "41460",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "처인구",
+    "full_name": "경기도 용인시 처인구",
+    "code": "41461",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "기흥구",
+    "full_name": "경기도 용인시 기흥구",
+    "code": "41463",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "수지구",
+    "full_name": "경기도 용인시 수지구",
+    "code": "41465",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "파주시",
+    "full_name": "경기도 파주시",
+    "code": "41480",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "이천시",
+    "full_name": "경기도 이천시",
+    "code": "41500",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "안성시",
+    "full_name": "경기도 안성시",
+    "code": "41550",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "김포시",
+    "full_name": "경기도 김포시",
+    "code": "41570",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "화성시",
+    "full_name": "경기도 화성시",
+    "code": "41590",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "만세구",
+    "full_name": "경기도 화성시 만세구",
+    "code": "41591",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "효행구",
+    "full_name": "경기도 화성시 효행구",
+    "code": "41593",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "병점구",
+    "full_name": "경기도 화성시 병점구",
+    "code": "41595",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동탄구",
+    "full_name": "경기도 화성시 동탄구",
+    "code": "41597",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "광주시",
+    "full_name": "경기도 광주시",
+    "code": "41610",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "양주시",
+    "full_name": "경기도 양주시",
+    "code": "41630",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "포천시",
+    "full_name": "경기도 포천시",
+    "code": "41650",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "여주시",
+    "full_name": "경기도 여주시",
+    "code": "41670",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "연천군",
+    "full_name": "경기도 연천군",
+    "code": "41800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "가평군",
+    "full_name": "경기도 가평군",
+    "code": "41820",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "양평군",
+    "full_name": "경기도 양평군",
+    "code": "41830",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "충청북도",
+    "full_name": "충청북도",
+    "code": "43000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "청주시",
+    "full_name": "충청북도 청주시",
+    "code": "43110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "상당구",
+    "full_name": "충청북도 청주시 상당구",
+    "code": "43111",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서원구",
+    "full_name": "충청북도 청주시 서원구",
+    "code": "43112",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "흥덕구",
+    "full_name": "충청북도 청주시 흥덕구",
+    "code": "43113",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "청원구",
+    "full_name": "충청북도 청주시 청원구",
+    "code": "43114",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "충주시",
+    "full_name": "충청북도 충주시",
+    "code": "43130",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "제천시",
+    "full_name": "충청북도 제천시",
+    "code": "43150",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "보은군",
+    "full_name": "충청북도 보은군",
+    "code": "43720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "옥천군",
+    "full_name": "충청북도 옥천군",
+    "code": "43730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영동군",
+    "full_name": "충청북도 영동군",
+    "code": "43740",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "증평군",
+    "full_name": "충청북도 증평군",
+    "code": "43745",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "진천군",
+    "full_name": "충청북도 진천군",
+    "code": "43750",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "괴산군",
+    "full_name": "충청북도 괴산군",
+    "code": "43760",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "음성군",
+    "full_name": "충청북도 음성군",
+    "code": "43770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "단양군",
+    "full_name": "충청북도 단양군",
+    "code": "43800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "충청남도",
+    "full_name": "충청남도",
+    "code": "44000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "천안시",
+    "full_name": "충청남도 천안시",
+    "code": "44130",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동남구",
+    "full_name": "충청남도 천안시 동남구",
+    "code": "44131",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서북구",
+    "full_name": "충청남도 천안시 서북구",
+    "code": "44133",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "공주시",
+    "full_name": "충청남도 공주시",
+    "code": "44150",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "보령시",
+    "full_name": "충청남도 보령시",
+    "code": "44180",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "아산시",
+    "full_name": "충청남도 아산시",
+    "code": "44200",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서산시",
+    "full_name": "충청남도 서산시",
+    "code": "44210",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "논산시",
+    "full_name": "충청남도 논산시",
+    "code": "44230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "계룡시",
+    "full_name": "충청남도 계룡시",
+    "code": "44250",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "당진시",
+    "full_name": "충청남도 당진시",
+    "code": "44270",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "금산군",
+    "full_name": "충청남도 금산군",
+    "code": "44710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "부여군",
+    "full_name": "충청남도 부여군",
+    "code": "44760",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서천군",
+    "full_name": "충청남도 서천군",
+    "code": "44770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "청양군",
+    "full_name": "충청남도 청양군",
+    "code": "44790",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "홍성군",
+    "full_name": "충청남도 홍성군",
+    "code": "44800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "예산군",
+    "full_name": "충청남도 예산군",
+    "code": "44810",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "태안군",
+    "full_name": "충청남도 태안군",
+    "code": "44825",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "경상북도",
+    "full_name": "경상북도",
+    "code": "47000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "포항시",
+    "full_name": "경상북도 포항시",
+    "code": "47110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남구",
+    "full_name": "경상북도 포항시 남구",
+    "code": "47111",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "북구",
+    "full_name": "경상북도 포항시 북구",
+    "code": "47113",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "경주시",
+    "full_name": "경상북도 경주시",
+    "code": "47130",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "김천시",
+    "full_name": "경상북도 김천시",
+    "code": "47150",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "안동시",
+    "full_name": "경상북도 안동시",
+    "code": "47170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "구미시",
+    "full_name": "경상북도 구미시",
+    "code": "47190",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영주시",
+    "full_name": "경상북도 영주시",
+    "code": "47210",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영천시",
+    "full_name": "경상북도 영천시",
+    "code": "47230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "상주시",
+    "full_name": "경상북도 상주시",
+    "code": "47250",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "문경시",
+    "full_name": "경상북도 문경시",
+    "code": "47280",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "경산시",
+    "full_name": "경상북도 경산시",
+    "code": "47290",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "의성군",
+    "full_name": "경상북도 의성군",
+    "code": "47730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "청송군",
+    "full_name": "경상북도 청송군",
+    "code": "47750",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영양군",
+    "full_name": "경상북도 영양군",
+    "code": "47760",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영덕군",
+    "full_name": "경상북도 영덕군",
+    "code": "47770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "청도군",
+    "full_name": "경상북도 청도군",
+    "code": "47820",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "고령군",
+    "full_name": "경상북도 고령군",
+    "code": "47830",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "성주군",
+    "full_name": "경상북도 성주군",
+    "code": "47840",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "칠곡군",
+    "full_name": "경상북도 칠곡군",
+    "code": "47850",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "예천군",
+    "full_name": "경상북도 예천군",
+    "code": "47900",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "봉화군",
+    "full_name": "경상북도 봉화군",
+    "code": "47920",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "울진군",
+    "full_name": "경상북도 울진군",
+    "code": "47930",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "울릉군",
+    "full_name": "경상북도 울릉군",
+    "code": "47940",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "경상남도",
+    "full_name": "경상남도",
+    "code": "48000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "창원시",
+    "full_name": "경상남도 창원시",
+    "code": "48120",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "의창구",
+    "full_name": "경상남도 창원시 의창구",
+    "code": "48121",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "성산구",
+    "full_name": "경상남도 창원시 성산구",
+    "code": "48123",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "마산합포구",
+    "full_name": "경상남도 창원시 마산합포구",
+    "code": "48125",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "마산회원구",
+    "full_name": "경상남도 창원시 마산회원구",
+    "code": "48127",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "진해구",
+    "full_name": "경상남도 창원시 진해구",
+    "code": "48129",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "진주시",
+    "full_name": "경상남도 진주시",
+    "code": "48170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "통영시",
+    "full_name": "경상남도 통영시",
+    "code": "48220",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "사천시",
+    "full_name": "경상남도 사천시",
+    "code": "48240",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "김해시",
+    "full_name": "경상남도 김해시",
+    "code": "48250",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "밀양시",
+    "full_name": "경상남도 밀양시",
+    "code": "48270",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "거제시",
+    "full_name": "경상남도 거제시",
+    "code": "48310",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "양산시",
+    "full_name": "경상남도 양산시",
+    "code": "48330",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "의령군",
+    "full_name": "경상남도 의령군",
+    "code": "48720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "함안군",
+    "full_name": "경상남도 함안군",
+    "code": "48730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "창녕군",
+    "full_name": "경상남도 창녕군",
+    "code": "48740",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "고성군",
+    "full_name": "경상남도 고성군",
+    "code": "48820",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남해군",
+    "full_name": "경상남도 남해군",
+    "code": "48840",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "하동군",
+    "full_name": "경상남도 하동군",
+    "code": "48850",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "산청군",
+    "full_name": "경상남도 산청군",
+    "code": "48860",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "함양군",
+    "full_name": "경상남도 함양군",
+    "code": "48870",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "거창군",
+    "full_name": "경상남도 거창군",
+    "code": "48880",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "합천군",
+    "full_name": "경상남도 합천군",
+    "code": "48890",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "제주특별자치도",
+    "full_name": "제주특별자치도",
+    "code": "50000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "제주시",
+    "full_name": "제주특별자치도 제주시",
+    "code": "50110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "서귀포시",
+    "full_name": "제주특별자치도 서귀포시",
+    "code": "50130",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강원특별자치도",
+    "full_name": "강원특별자치도",
+    "code": "51000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "춘천시",
+    "full_name": "강원특별자치도 춘천시",
+    "code": "51110",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "원주시",
+    "full_name": "강원특별자치도 원주시",
+    "code": "51130",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "강릉시",
+    "full_name": "강원특별자치도 강릉시",
+    "code": "51150",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "동해시",
+    "full_name": "강원특별자치도 동해시",
+    "code": "51170",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "태백시",
+    "full_name": "강원특별자치도 태백시",
+    "code": "51190",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "속초시",
+    "full_name": "강원특별자치도 속초시",
+    "code": "51210",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "삼척시",
+    "full_name": "강원특별자치도 삼척시",
+    "code": "51230",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "홍천군",
+    "full_name": "강원특별자치도 홍천군",
+    "code": "51720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "횡성군",
+    "full_name": "강원특별자치도 횡성군",
+    "code": "51730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "영월군",
+    "full_name": "강원특별자치도 영월군",
+    "code": "51750",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "평창군",
+    "full_name": "강원특별자치도 평창군",
+    "code": "51760",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "정선군",
+    "full_name": "강원특별자치도 정선군",
+    "code": "51770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "철원군",
+    "full_name": "강원특별자치도 철원군",
+    "code": "51780",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "화천군",
+    "full_name": "강원특별자치도 화천군",
+    "code": "51790",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "양구군",
+    "full_name": "강원특별자치도 양구군",
+    "code": "51800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "인제군",
+    "full_name": "강원특별자치도 인제군",
+    "code": "51810",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "고성군",
+    "full_name": "강원특별자치도 고성군",
+    "code": "51820",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "양양군",
+    "full_name": "강원특별자치도 양양군",
+    "code": "51830",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "전북특별자치도",
+    "full_name": "전북특별자치도",
+    "code": "52000",
+    "level": "sido",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "전주시",
+    "full_name": "전북특별자치도 전주시",
+    "code": "52110",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "완산구",
+    "full_name": "전북특별자치도 전주시 완산구",
+    "code": "52111",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "덕진구",
+    "full_name": "전북특별자치도 전주시 덕진구",
+    "code": "52113",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "군산시",
+    "full_name": "전북특별자치도 군산시",
+    "code": "52130",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "익산시",
+    "full_name": "전북특별자치도 익산시",
+    "code": "52140",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "정읍시",
+    "full_name": "전북특별자치도 정읍시",
+    "code": "52180",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "남원시",
+    "full_name": "전북특별자치도 남원시",
+    "code": "52190",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "김제시",
+    "full_name": "전북특별자치도 김제시",
+    "code": "52210",
+    "level": "sigungu",
+    "verified": true,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "완주군",
+    "full_name": "전북특별자치도 완주군",
+    "code": "52710",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "진안군",
+    "full_name": "전북특별자치도 진안군",
+    "code": "52720",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "무주군",
+    "full_name": "전북특별자치도 무주군",
+    "code": "52730",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "장수군",
+    "full_name": "전북특별자치도 장수군",
+    "code": "52740",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "임실군",
+    "full_name": "전북특별자치도 임실군",
+    "code": "52750",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "순창군",
+    "full_name": "전북특별자치도 순창군",
+    "code": "52770",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "고창군",
+    "full_name": "전북특별자치도 고창군",
+    "code": "52790",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  },
+  {
+    "name": "부안군",
+    "full_name": "전북특별자치도 부안군",
+    "code": "52800",
+    "level": "sigungu",
+    "verified": false,
+    "source": "dataportal_search/mcp/regions/regions.json"
+  }
+]

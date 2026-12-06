@@ -1,0 +1,4 @@
+# 오프라인 ONNX export와 torch↔ONNX 동등성 검증 전용. 서비스 런타임에는 설치하지 않는다.
+optimum-onnx[onnxruntime]==0.1.0
+sentence-transformers>=3.0.0
+torch>=2.2.0

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+.pytest_cache/
+pytest-cache-files-*/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 비밀·개인 설정
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+.claude/
+.superpowers/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+.tmp/
+
+# 수집·색인 데이터와 시험 산출물(저장소에 두지 않는다)
+/test-results/
+api_storage/*
+!api_storage/.gitkeep
+apps/dataportal_search/data/
+**/models/
+**/embeddings/
+**/cache/
+**/raw_data/
+**/refine_data/
+**/refined_data/

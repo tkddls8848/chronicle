@@ -1,0 +1,13 @@
+# 조회 서비스만 설치한다. 실행·조합 모듈의 의존성은 포함하지 않는다.
+fastapi>=0.115,<0.116
+-r ../../modules/searcher/backend/requirements.txt
+httpx>=0.27,<1
+mcp>=1.0,<2
+pydantic>=2.10,<3
+uvicorn[standard]>=0.32,<1
+defusedxml>=0.7.1,<1
+pypdf>=7,<8
+# refinery 로컬 표 질의 컴포넌트.
+duckdb>=1.1,<2
+openpyxl>=3.1,<4
+xlrd>=2.0.1,<3

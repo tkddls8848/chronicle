@@ -1,0 +1,331 @@
+{
+  "openapi_new:15137093": [
+    {
+      "operation_id": "getSrBasisOulnInfo",
+      "method": "GET",
+      "path": "/getSrBasisOulnInfo",
+      "url": "https://apis.data.go.kr/1613000/ShtRgstHubService/getSrBasisOulnInfo",
+      "summary": "건축HUB_폐쇄말소대장 기본개요 조회",
+      "request_params": [
+        {
+          "name": "serviceKey",
+          "type": "string",
+          "required": true,
+          "description": "공공데이터포털에서 받은 인증키",
+          "default": "",
+          "example": ""
+        },
+        {
+          "name": "sigunguCd",
+          "type": "string",
+          "required": true,
+          "description": "시군구코드",
+          "default": "",
+          "example": "11680"
+        },
+        {
+          "name": "bjdongCd",
+          "type": "string",
+          "required": true,
+          "description": "법정동코드",
+          "default": "",
+          "example": "10300"
+        },
+        {
+          "name": "platGbCd",
+          "type": "string",
+          "required": false,
+          "description": "대지구분코드(0:대지 1:산 2:블록)",
+          "default": "",
+          "example": "0"
+        },
+        {
+          "name": "bun",
+          "type": "string",
+          "required": false,
+          "description": "번",
+          "default": "",
+          "example": "0012"
+        },
+        {
+          "name": "ji",
+          "type": "string",
+          "required": false,
+          "description": "지",
+          "default": "",
+          "example": "0004"
+        },
+        {
+          "name": "startDate",
+          "type": "string",
+          "required": false,
+          "description": "검색시작일(YYYYMMDD)",
+          "default": "",
+          "example": ""
+        },
+        {
+          "name": "endDate",
+          "type": "string",
+          "required": false,
+          "description": "검색종료일(YYYYMMDD)",
+          "default": "",
+          "example": ""
+        },
+        {
+          "name": "_type",
+          "type": "string",
+          "required": false,
+          "description": "리턴 타입 (xml, json) 생략 시 xml로 기본 제공",
+          "default": "",
+          "example": ""
+        },
+        {
+          "name": "numOfRows",
+          "type": "string",
+          "required": false,
+          "description": "리스트수",
+          "default": "",
+          "example": "10"
+        },
+        {
+          "name": "pageNo",
+          "type": "string",
+          "required": false,
+          "description": "페이지번호",
+          "default": "",
+          "example": "1"
+        }
+      ],
+      "response_fields": [
+        {
+          "path": "header.resultCode",
+          "name": "resultCode",
+          "type": "string",
+          "description": "결과코드"
+        },
+        {
+          "path": "header.resultMsg",
+          "name": "resultMsg",
+          "type": "string",
+          "description": "결과메세지"
+        },
+        {
+          "path": "body.items.item.rnum",
+          "name": "rnum",
+          "type": "string",
+          "description": "순번"
+        },
+        {
+          "path": "body.items.item.platPlc",
+          "name": "platPlc",
+          "type": "string",
+          "description": "대지위치"
+        },
+        {
+          "path": "body.items.item.sigunguCd",
+          "name": "sigunguCd",
+          "type": "string",
+          "description": "시군구코드"
+        },
+        {
+          "path": "body.items.item.bjdongCd",
+          "name": "bjdongCd",
+          "type": "string",
+          "description": "법정동코드"
+        },
+        {
+          "path": "body.items.item.platGbCd",
+          "name": "platGbCd",
+          "type": "string",
+          "description": "대지구분코드"
+        },
+        {
+          "path": "body.items.item.bun",
+          "name": "bun",
+          "type": "string",
+          "description": "번"
+        },
+        {
+          "path": "body.items.item.ji",
+          "name": "ji",
+          "type": "string",
+          "description": "지"
+        },
+        {
+          "path": "body.items.item.mgmShtregPk",
+          "name": "mgmShtregPk",
+          "type": "string",
+          "description": "관리폐쇄말소대장PK"
+        },
+        {
+          "path": "body.items.item.shterGbCd",
+          "name": "shterGbCd",
+          "type": "string",
+          "description": "폐쇄말소구분코드"
+        },
+        {
+          "path": "body.items.item.shterGbCdNm",
+          "name": "shterGbCdNm",
+          "type": "string",
+          "description": "폐쇄말소구분코드명"
+        },
+        {
+          "path": "body.items.item.regstrGbCd",
+          "name": "regstrGbCd",
+          "type": "string",
+          "description": "대장구분코드"
+        },
+        {
+          "path": "body.items.item.regstrGbCdNm",
+          "name": "regstrGbCdNm",
+          "type": "string",
+          "description": "대장구분코드명"
+        },
+        {
+          "path": "body.items.item.regstrKindCd",
+          "name": "regstrKindCd",
+          "type": "string",
+          "description": "대장종류코드"
+        },
+        {
+          "path": "body.items.item.regstrKindCdNm",
+          "name": "regstrKindCdNm",
+          "type": "string",
+          "description": "대장종류코드명"
+        },
+        {
+          "path": "body.items.item.newPlatPlc",
+          "name": "newPlatPlc",
+          "type": "string",
+          "description": "도로명대지위치"
+        },
+        {
+          "path": "body.items.item.bldNm",
+          "name": "bldNm",
+          "type": "string",
+          "description": "건물명"
+        },
+        {
+          "path": "body.items.item.splotNm",
+          "name": "splotNm",
+          "type": "string",
+          "description": "특수지명"
+        },
+        {
+          "path": "body.items.item.block",
+          "name": "block",
+          "type": "string",
+          "description": "블록"
+        },
+        {
+          "path": "body.items.item.lot",
+          "name": "lot",
+          "type": "string",
+          "description": "로트"
+        },
+        {
+          "path": "body.items.item.bylotCnt",
+          "name": "bylotCnt",
+          "type": "string",
+          "description": "외필지수"
+        },
+        {
+          "path": "body.items.item.naRoadCd",
+          "name": "naRoadCd",
+          "type": "string",
+          "description": "새주소도로코드"
+        },
+        {
+          "path": "body.items.item.naBjdongCd",
+          "name": "naBjdongCd",
+          "type": "string",
+          "description": "새주소법정동코드"
+        },
+        {
+          "path": "body.items.item.naUgrndCd",
+          "name": "naUgrndCd",
+          "type": "string",
+          "description": "새주소지상지하코드"
+        },
+        {
+          "path": "body.items.item.naMainBun",
+          "name": "naMainBun",
+          "type": "string",
+          "description": "새주소본번"
+        },
+        {
+          "path": "body.items.item.naSubBun",
+          "name": "naSubBun",
+          "type": "string",
+          "description": "새주소부번"
+        },
+        {
+          "path": "body.items.item.jiyukCd",
+          "name": "jiyukCd",
+          "type": "string",
+          "description": "지역코드"
+        },
+        {
+          "path": "body.items.item.jiguCd",
+          "name": "jiguCd",
+          "type": "string",
+          "description": "지구코드"
+        },
+        {
+          "path": "body.items.item.guyukCd",
+          "name": "guyukCd",
+          "type": "string",
+          "description": "구역코드"
+        },
+        {
+          "path": "body.items.item.jiyukCdNm",
+          "name": "jiyukCdNm",
+          "type": "string",
+          "description": "지역코드명"
+        },
+        {
+          "path": "body.items.item.jiguCdNm",
+          "name": "jiguCdNm",
+          "type": "string",
+          "description": "지구코드명"
+        },
+        {
+          "path": "body.items.item.guyukCdNm",
+          "name": "guyukCdNm",
+          "type": "string",
+          "description": "구역코드명"
+        },
+        {
+          "path": "body.items.item.crtnDay",
+          "name": "crtnDay",
+          "type": "string",
+          "description": "생성일자"
+        },
+        {
+          "path": "body.numOfRows",
+          "name": "numOfRows",
+          "type": "integer",
+          "description": "numOfRows"
+        },
+        {
+          "path": "body.pageNo",
+          "name": "pageNo",
+          "type": "integer",
+          "description": "pageNo"
+        },
+        {
+          "path": "body.totalCount",
+          "name": "totalCount",
+          "type": "integer",
+          "description": "totalCount"
+        }
+      ],
+      "result_codes": [
+        {
+          "code": "200",
+          "description": "성공"
+        }
+      ]
+    }
+  ]
+}

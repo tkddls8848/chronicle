@@ -1,0 +1,14 @@
+# backend requirements
+fastapi>=0.115.0
+uvicorn>=0.34.0
+pydantic>=2.0.0
+
+# search / embedding
+faiss-cpu>=1.9.0
+onnxruntime>=1.20.0
+tokenizers>=0.20.0
+huggingface_hub>=0.23.0
+numpy>=1.25.0
+
+# GPU 빌드(빌드(GPU) 버튼)는 CUDA ExecutionProvider가 필요하다.
+# backend/requirements-gpu.txt의 교체 설치 절차를 따른다.

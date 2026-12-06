@@ -1,0 +1,18 @@
+{
+  "api_id": "15000002",
+  "crawled_url": "https://www.data.go.kr/data/15000002/openapi.do",
+  "info": {
+    "목록명": "국토교통부_버스도착정보",
+    "제공기관": "국토교통부",
+    "분류체계": "교통물류",
+    "키워드": "버스,도착정보,대중교통",
+    "설명": "정류소별 버스 도착 예정 정보를 조회하는 서비스"
+  },
+  "endpoints": [],
+  "swagger_json": {},
+  "api_spec": {
+    "spec_version": 1,
+    "source": "data.go.kr_swagger",
+    "operations": []
+  }
+}

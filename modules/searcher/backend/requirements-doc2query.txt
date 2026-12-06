@@ -1,0 +1,2 @@
+# 오프라인 anthropic_batch 생성기에만 필요하다. Search 서버 기본 의존성과 분리한다.
+anthropic==2.10.0
