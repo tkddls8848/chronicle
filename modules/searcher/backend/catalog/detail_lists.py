@@ -257,6 +257,7 @@ def _narrow_row(row, manifest, raw, profile, listing, detail, targets):
         missing = [p["name"] for p in op["request_params"] if p.get("required") and not is_key_param(p["name"]) and p["name"] not in supplied]
         result["data_access"] = {"service_id": to_canonical(target["api_id"], target["source"]),
                                  "operation_id": target["operation_id"], "status": "needs_input", "missing_params": missing,
+                                 "supplied_params": supplied,
                                  "note": "분류·항목 값은 메타 상세에서, 기간·주기는 메타 연산에서 확인한 뒤 자료를 조회하세요. 계층·소계·가산 관계는 미확인입니다."}
         found = axis_axes(op["request_params"], detail.get("response_fields"))
         if found:

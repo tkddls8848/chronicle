@@ -6,7 +6,7 @@ from typing import Any
 
 from mcp.server.fastmcp import Context
 
-from . import outcome
+from . import axis_memory, outcome
 
 
 def register_call_tool(mcp: Any, api: Any) -> None:
@@ -233,6 +233,8 @@ def register_call_tool(mcp: Any, api: Any) -> None:
             links = documents.issue(result, api.ledger_book(ctx, request_id))
             if links:
                 result = api.replace(result, summary={**result.summary, 'document_links': links})
+        if result.ok and text_offset is None and (counted := axis_memory.observe(result, values, filtered=bool(match))):
+            result = api.replace(result, summary={**result.summary, "axes": counted})
         projected = api.project_call(result, values, text_offset=text_offset, row_offset=row_offset, operation=operation)
         if result.ok and text_offset is None and not result.summary.get("document"):
             from .call_projection import FILE_ROWS_LIMIT, selected_rows

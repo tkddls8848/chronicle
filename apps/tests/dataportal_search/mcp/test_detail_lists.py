@@ -275,6 +275,28 @@ def test_needs_input_card_carries_a_call_frame_and_the_ordered_plan_is_stated_on
     assert "call_frame" not in str(plain["detail_items"]) and "data_access_plan" not in plain["detail_items_status"]
 
 
+def test_call_frame_carries_the_card_known_required_values_and_keeps_secrets_out():
+    row = card()
+    supplied = {"format": "json", "numOfRows": "1000", "pageNo": "1", "orgId": "101", "tblId": "DT_1"}
+    row["data_access"] = {"service_id": "openapi_new:19990003", "operation_id": "ReadData", "missing_params": ["objL1", "itmId"],
+                          "supplied_params": supplied, "period_params": {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"},
+                          "period_basis": "latest_covered"}
+    [item] = project_detail_items({"detail_items": [row], "detail_items_status": {"state": "ready"}})["detail_items"]
+    # 명세 필수 인자(쪽·형식·표 식별자)가 틀에 이미 들어 있고, 채울 것만 빈 값이다
+    assert item["data_access"]["call_frame"] == {**supplied, "prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024",
+                                                 "objL1": "", "itmId": ""}
+    assert "supplied_params" not in item["data_access"]    # 같은 값을 두 번 싣지 않는다
+    # 반대 사례: 인증값·주소를 감싼 값은 틀에서 빠지고 카드는 남는다
+    row["data_access"]["supplied_params"] = {**supplied, "serviceKey": "x", "tblId": "http://a.example/x"}
+    [safe] = project_detail_items({"detail_items": [row], "detail_items_status": {"state": "ready"}})["detail_items"]
+    assert "serviceKey" not in safe["data_access"]["call_frame"] and safe["data_access"]["call_frame"]["orgId"] == "101"
+    assert safe["data_access"]["call_frame"].get("tblId", "") == ""
+    # 반대 사례: 옛 카드(supplied_params 없음)는 이전 틀 그대로다
+    del row["data_access"]["supplied_params"]
+    [old] = project_detail_items({"detail_items": [row], "detail_items_status": {"state": "ready"}})["detail_items"]
+    assert old["data_access"]["call_frame"] == {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024", "objL1": "", "itmId": ""}
+
+
 def test_data_access_projects_axes_once_and_drops_malformed_ones():
     row = card()
     axes = {"params": [f"objL{n}" for n in range(1, 9)], "axis_field": "OBJ_ID", "code_field": "ITM_ID"}

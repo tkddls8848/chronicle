@@ -115,6 +115,8 @@ def register_search_tools(mcp: Any, api: Any) -> None:
         if inventory := project_region_inventory(payload.get("region_inventory")):
             projected["region_inventory"] = inventory
         await api.attach_call_hints(projected["results"], query)
+        from .axis_memory import note_cards
+        note_cards(projected.get("detail_items"))
         judged = outcome.for_search(projected, scope_check=payload.get("scope_check"))
         return outcome.attach("search_api_docs", projected, judged["outcome"], checks=judged["checks"])
 

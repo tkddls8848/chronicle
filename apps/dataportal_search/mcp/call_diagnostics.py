@@ -118,6 +118,14 @@ def _axis_family(params: list[dict[str, Any]]) -> list[str]:
     return []
 
 
+def _counted_axes(sent: dict[str, str] | None, family: list[str]) -> list[str] | None:
+    """같은 표의 메타 호출 응답에서 이미 센 축 인자 이름(번호순). 이 연산의 묶음 안에 들 때만."""
+    from .axis_memory import required_for
+
+    counted = required_for(sent)
+    return counted if counted and counted == family[:len(counted)] else None
+
+
 def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo,
               found: dict[str, Any] | None) -> dict[str, Any] | None:
     """명세가 1번만 필수라 적은 번호 인자 묶음(분류축)을 실제로는 축 수만큼 요구하는 거절을 알아본다.
@@ -132,6 +140,14 @@ def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo
     text = f"{result.error or ''} {json.dumps((result.summary or {}).get('provider_result') or {}, ensure_ascii=False)}"
     if "NO_MANDATORY" in text and given == family[:len(given)] and len(given) < len(family):
         step = family[len(given)]
+        counted = _counted_axes(sent, family)
+        if counted and len(counted) > len(given) and counted[:len(given)] == given:
+            rest = counted[len(given):]
+            return {"cause": "axis_param_missing", "message": result.error,
+                    "next": f"기관이 필수 입력 누락으로 거절했습니다. 이 표의 분류축은 {len(counted)}개라 {counted[0]}~{counted[-1]}을(를)"
+                            f" 모두 보내야 합니다(앞서 메타 호출 응답에서 센 값). {', '.join(rest)}를(을) 더해(그 축의 코드 또는 전부를 뜻하는"
+                            " ALL) 다시 부르세요.",
+                    "add_params": {name: "ALL" for name in rest}}
         return {"cause": "axis_param_missing", "message": result.error,
                 "next": f"기관이 필수 입력 누락으로 거절했습니다. 명세는 {family[1]}~{family[-1]}을(를) 선택이라 적었지만 표의 분류축 수"
                         f"만큼 {family[0]}부터 번호순으로 모두 필수입니다. 지금 {given[-1]}까지 보냈으니 {step}(그 축의 코드 또는 전부를"

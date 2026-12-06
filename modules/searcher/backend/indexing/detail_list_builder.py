@@ -17,7 +17,7 @@ from ..search.lexical_retriever import tokenize
 
 TOKEN_VERSION = 2
 # 카드 투영(data_access 등 행에서 만드는 칸)이 바뀌면 올린다. 입력이 같아도 색인을 다시 만들게 한다.
-CARD_VERSION = 2
+CARD_VERSION = 3
 
 
 def atomic_bytes(path, data):

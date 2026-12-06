@@ -185,6 +185,19 @@ def test_daily_quota_refusal_names_the_other_way_to_read_the_same_document(monke
     assert [s["kind"] for s in steps] == ["alternative_route", "retry"] and steps[0]["tool"] == "call_public_api"
 
 
+def test_daily_quota_alternative_carries_a_ready_call_frame_from_the_operation_spec(monkeypatch):
+    fields = [{"endpoint_id": f"GET {DOWNLOAD}", "name": "sido", "required": True, "example": "서울"},
+              {"endpoint_id": f"GET {DOWNLOAD}", "name": "year", "required": True},
+              {"endpoint_id": f"GET {DOWNLOAD}", "name": "note", "required": False, "example": "x"}]
+    use_search(monkeypatch, _quota_handler("daily_requests", {**DETAIL, "request_fields": fields}))
+    alternative = call(server.create_server(), "query_file_data", {"service_id": SID})["diagnosis"]["alternative"]
+    # 필수 인자만 예 값(없으면 빈 칸)으로 채운 틀. 선택 인자는 싣지 않는다
+    assert alternative["params"] == {"sido": "서울", "year": ""}
+    # 반대 사례: 인자가 없는 내려받기 연산은 빈 틀(그대로 부르면 된다)
+    use_search(monkeypatch, _quota_handler("daily_requests", DETAIL))
+    assert call(server.create_server(), "query_file_data", {"service_id": SID})["diagnosis"]["alternative"]["params"] == {}
+
+
 @pytest.mark.parametrize("detail", [
     {**DETAIL, "file_info": {"delivery": "agency", "agency_url": "http://agency.example.test/f", "extension": "CSV"}},
     {**DETAIL, "file_info": {"extension": "HWP5", "delivery": "portal"}},

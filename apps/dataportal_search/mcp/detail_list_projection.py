@@ -43,9 +43,10 @@ DATA_ACCESS_PLAN = [
 ]
 
 
-def _call_frame(access):
-    """값 호출 인자 틀. 이미 채워진 기간 인자는 그대로 두고 남은 필수 인자는 빈 값으로 둔다."""
-    frame = dict(access.get("period_params") or {})
+def _call_frame(access, supplied=None):
+    """값 호출 인자 틀. 명세 필수 인자를 모두 담는다: 카드가 이미 아는 값(식별자·쪽 인자·형식), 채운 기간 인자, 남은 빈 값."""
+    frame = dict(supplied or {})
+    frame.update(access.get("period_params") or {})
     for name in access.get("missing_params") or []:
         frame.setdefault(name, "")
     return frame
@@ -217,6 +218,14 @@ def _card(row):
         result["data_access"] = {"service_id": target, "operation_id": access["operation_id"], "status": "needs_input",
                                  "missing_params": [str(n) for n in access.get("missing_params", []) if _NAME.fullmatch(str(n))][:20],
                                  "note": "분류·항목·기간은 메타 연산에서 확인 후 자료를 조회하세요. 계층·소계·가산 관계는 미확인입니다."}
+        # 인증값·주소를 감싼 값은 틀에 싣지 않는다(카드 전체를 거절하지 않고 그 칸만 뺀다).
+        supplied = {}
+        for name, value in (access.get("supplied_params") or {}).items() if isinstance(access.get("supplied_params"), dict) else ():
+            try:
+                supplied.update(_safe_params({name: value}))
+            except ValueError:
+                continue
+        supplied = dict(list(supplied.items())[:12])
         found = access.get("period_params")
         if isinstance(found, dict) and found and access.get("period_basis") in _PERIOD_BASIS:
             # 수록기간 보강에서 채운 기간·주기 인자. nearest_covered_not_requested는 질의 시점이 아니라 수록 끝(시작) 시점이다.
@@ -229,7 +238,7 @@ def _card(row):
                 and all(_NAME.fullmatch(str(axes.get(k))) for k in ("axis_field", "code_field"))):
             result["data_access"]["axes"] = {"params": [str(n) for n in names], "axis_field": str(axes["axis_field"]),
                                              "code_field": str(axes["code_field"])}
-        frame = _call_frame(result["data_access"])
+        frame = _call_frame(result["data_access"], supplied)
         if frame:
             result["data_access"]["call_frame"] = frame
     coverage = result["coverage"]

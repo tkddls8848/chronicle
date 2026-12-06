@@ -646,6 +646,9 @@ def test_cross_document_binding_is_ready_only_for_metadata_and_keeps_source_perm
                                      "missing_params": [], "binding": "cross_document", "service_id": "openapi_new:19990002"}
     assert rows[0]["data_access"]["status"] == "needs_input"
     assert set(rows[0]["data_access"]["missing_params"]) == {"period", "classification"}
+    # 값 호출 틀에 필요한 이미 아는 값(식별자·쪽·형식 인자)을 카드가 싣고, 모르는 필수 인자와 겹치지 않는다
+    assert rows[0]["data_access"]["supplied_params"] == {"id": "001"}
+    assert not set(rows[0]["data_access"]["supplied_params"]) & set(rows[0]["data_access"]["missing_params"])
     assert len(rows[0]["classification_paths"]) == 2
 
 

@@ -33,6 +33,14 @@ NO_LOCAL_TABLE_NO_DOWNLOAD = {
     "message": "이 문서는 로컬 표도, 호출 가능한 파일 내려받기 연산도 없습니다.",
     "next": "문서 화면에서 파일 제공 여부와 형식을 확인하라고 알리세요.",
 }
+def _frame(operation: Any) -> dict[str, str]:
+    """연산 명세의 필수 인자(서비스키·기관키 말고)를 예 값·기본값으로, 없으면 빈 칸으로 채운 호출 틀."""
+    from .publicapi.spec import is_agency_key_param, is_key_param
+
+    return {row["name"]: str(row.get("default") or row.get("example") or "") for row in operation.params
+            if row.get("required") is True and not is_key_param(row["name"]) and not is_agency_key_param(row["name"])}
+
+
 def quota_diagnosis(diagnosis: dict[str, Any], service_id: str, operations: list[Any], now: datetime) -> dict[str, Any]:
     """하루 수신 상한(daily_requests·daily_bytes) 거절에 다음 단계를 붙인다.
 
@@ -46,9 +54,10 @@ def quota_diagnosis(diagnosis: dict[str, Any], service_id: str, operations: list
     if usable:
         operation = usable[0].operation_id
         return {**diagnosis, "retry_at": resets.isoformat(),
-                "alternative": {"tool": "call_public_api", "service_id": service_id, "operation_id": operation},
+                "alternative": {"tool": "call_public_api", "service_id": service_id, "operation_id": operation,
+                                "params": _frame(usable[0])},
                 "next": f"오늘 파일 수신 상한에 걸려 표를 받지 못했습니다. 같은 문서를 call_public_api(service_id={service_id},"
-                        f" operation_id={operation})로 읽을 수 있습니다(앞 4MB까지, CSV·JSON·XML만 행으로 읽고 전량 집계는 아닙니다)."
+                        f" operation_id={operation}, params는 alternative.params)로 한 번에 읽을 수 있습니다(앞 4MB까지, CSV·JSON·XML만 행으로 읽고 전량 집계는 아닙니다)."
                         f" 전량 질의는 {resets.isoformat()} 이후에 query_file_data로 다시 부르세요."}
     return {**diagnosis, "retry_at": resets.isoformat(),
             "next": f"오늘 파일 수신 상한에 걸렸고 같은 문서를 읽을 다른 연산이 없습니다. {resets.isoformat()} 이후에 다시 부를 수 있다고"
