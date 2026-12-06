@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .document_projection import MAX_FIELDS, _dicts
@@ -32,6 +33,28 @@ NO_LOCAL_TABLE_NO_DOWNLOAD = {
     "message": "이 문서는 로컬 표도, 호출 가능한 파일 내려받기 연산도 없습니다.",
     "next": "문서 화면에서 파일 제공 여부와 형식을 확인하라고 알리세요.",
 }
+def quota_diagnosis(diagnosis: dict[str, Any], service_id: str, operations: list[Any], now: datetime) -> dict[str, Any]:
+    """하루 수신 상한(daily_requests·daily_bytes) 거절에 다음 단계를 붙인다.
+
+    판정은 문서의 연산 구조뿐이다. 제공기관 사이트에서 받는 문서가 아니고 행으로 읽을 수 있는 내려받기 연산이 하나 이상 있으면
+    같은 문서를 call_public_api로 읽는 길(alternative)을 주고, 없으면 상한이 풀리는 시각(retry_at, UTC 날짜 경계)만 준다.
+    """
+    from .publicapi.spec import non_tabular_extension
+
+    resets = (now.astimezone(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    usable = [row for row in operations if row.file_info.get("delivery") != "agency" and not non_tabular_extension(row.file_info)]
+    if usable:
+        operation = usable[0].operation_id
+        return {**diagnosis, "retry_at": resets.isoformat(),
+                "alternative": {"tool": "call_public_api", "service_id": service_id, "operation_id": operation},
+                "next": f"오늘 파일 수신 상한에 걸려 표를 받지 못했습니다. 같은 문서를 call_public_api(service_id={service_id},"
+                        f" operation_id={operation})로 읽을 수 있습니다(앞 4MB까지, CSV·JSON·XML만 행으로 읽고 전량 집계는 아닙니다)."
+                        f" 전량 질의는 {resets.isoformat()} 이후에 query_file_data로 다시 부르세요."}
+    return {**diagnosis, "retry_at": resets.isoformat(),
+            "next": f"오늘 파일 수신 상한에 걸렸고 같은 문서를 읽을 다른 연산이 없습니다. {resets.isoformat()} 이후에 다시 부를 수 있다고"
+                    " 알리고, 그 전에는 이 문서의 값을 확인하지 못했다고 답하세요."}
+
+
 def no_local_table_by_extension(extension: str) -> dict[str, str]:
     """화면의 확장자가 행으로 읽을 수 없는 형식일 때의 no_local_table. 읽지 못할 대안을 권하지 않는다."""
     return {"cause": "no_local_table",

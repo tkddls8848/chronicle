@@ -260,6 +260,21 @@ def test_data_access_projects_period_params_only_with_a_known_basis():
     assert "period_params" not in plain["data_access"] and "period_basis" not in plain["data_access"]
 
 
+def test_needs_input_card_carries_a_call_frame_and_the_ordered_plan_is_stated_once():
+    row = card()
+    row["data_access"] = {"service_id": "openapi_new:19990003", "operation_id": "ReadData", "missing_params": ["objL1", "itmId"],
+                          "period_params": {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024"}, "period_basis": "latest_covered"}
+    payload = project_detail_items({"detail_items": [row, copy.deepcopy(row)], "detail_items_status": {"state": "ready"}})
+    assert all(item["data_access"]["call_frame"] == {"prdSe": "Y", "startPrdDe": "2024", "endPrdDe": "2024", "objL1": "", "itmId": ""}
+               for item in payload["detail_items"])
+    plan = payload["detail_items_status"]["data_access_plan"]
+    assert [step["step"] for step in plan] == [1, 2, 3] and plan[0]["use"] == "detail_call" and plan[2]["use"] == "data_access"
+    assert "data_access_plan" not in str(payload["detail_items"])  # 단계 목록은 카드마다 되풀이하지 않는다
+    # 반대 사례: 값 호출로 이어지는 data_access가 없는 카드(detail_call만 ready)는 틀도 단계 목록도 갖지 않는다
+    plain = project_detail_items({"detail_items": [card()], "detail_items_status": {"state": "ready"}})
+    assert "call_frame" not in str(plain["detail_items"]) and "data_access_plan" not in plain["detail_items_status"]
+
+
 def test_data_access_projects_axes_once_and_drops_malformed_ones():
     row = card()
     axes = {"params": [f"objL{n}" for n in range(1, 9)], "axis_field": "OBJ_ID", "code_field": "ITM_ID"}

@@ -29,6 +29,28 @@ def axes_note(axes):
             f" 자료 호출이 필수 누락으로 거절되면 diagnosis의 axis_param_missing 안내(add_params)를 따르세요.")
 
 
+# 필요 입력이 남은 카드(data_access)에서 값 호출까지 가는 순서. 카드마다 되풀이하지 않고 상태에 한 번만 싣는다.
+DATA_ACCESS_PLAN = [
+    {"step": 1, "tool": "call_public_api", "use": "detail_call",
+     "do": "메타 호출을 한다. 응답에서 call_frame의 빈 인자(missing_params)에 넣을 분류·항목 코드를 확인한다."
+           " 축 인자는 data_access_axes_note가 있으면 그 규칙을 따른다."},
+    {"step": 2, "do": "call_frame의 빈 인자를 채운다. 코드를 확신하지 못하면 전부를 뜻하는 값(ALL)으로 두고 받은 행의 코드·이름"
+                      " 열로 고른다. period_params는 이미 채워져 있다. period_basis가 requested가 아니면 그 기간은 질의 시점이"
+                      " 아니라 표가 수록한 가장 가까운 시점이니, 그 값을 받아 시점을 밝혀 답한다."},
+    {"step": 3, "tool": "call_public_api", "use": "data_access",
+     "do": "data_access의 service_id·operation_id로 call_frame을 인자로 값을 부른다. 값 없음(NODATA)이면 diagnosis의"
+           " set_params 안내(코드를 직접 넣은 축을 ALL로)를 따른다."},
+]
+
+
+def _call_frame(access):
+    """값 호출 인자 틀. 이미 채워진 기간 인자는 그대로 두고 남은 필수 인자는 빈 값으로 둔다."""
+    frame = dict(access.get("period_params") or {})
+    for name in access.get("missing_params") or []:
+        frame.setdefault(name, "")
+    return frame
+
+
 def _safe_params(value):
     if not isinstance(value, dict) or len(value) > 20:
         raise ValueError()
@@ -207,6 +229,9 @@ def _card(row):
                 and all(_NAME.fullmatch(str(axes.get(k))) for k in ("axis_field", "code_field"))):
             result["data_access"]["axes"] = {"params": [str(n) for n in names], "axis_field": str(axes["axis_field"]),
                                              "code_field": str(axes["code_field"])}
+        frame = _call_frame(result["data_access"])
+        if frame:
+            result["data_access"]["call_frame"] = frame
     coverage = result["coverage"]
     if row.get("coverage", {}).get("partial") is True and not coverage["scan_complete"]:
         coverage["partial"] = True
@@ -265,6 +290,8 @@ def project_detail_items(payload):
     axes_notes = {axes_note(row["data_access"]["axes"]) for row in rows if "axes" in row.get("data_access", {})}
     if axes_notes:
         access_note["data_access_axes_note"] = " / ".join(sorted(axes_notes))
+    if any("data_access" in row for row in rows):
+        access_note["data_access_plan"] = DATA_ACCESS_PLAN
     original = payload.get("detail_items_status") or {}
     collecting = []
     for item in (original.get("collecting_lists") or [])[:100]:

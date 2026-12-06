@@ -161,6 +161,49 @@ def test_file_preparation_failure_is_a_reasoned_diagnosis_not_an_empty_answer(mo
         assert "http://agency.example.test/files?id=7" in result["diagnosis"]["next"]
 
 
+def _quota_handler(cause, detail):
+    def handler(request):
+        if request.url.path.endswith("/prepare"):
+            return httpx.Response(200, json={"ok": False, "tables": [], "newly_fetched": False,
+                                             "diagnosis": {"cause": cause, "message": "하루 상한"}})
+        if request.url.path.startswith("/data/files/"):
+            return httpx.Response(404, json={"detail": "missing"})
+        return httpx.Response(200, json=detail)
+    return handler
+
+
+@pytest.mark.parametrize("cause", ["daily_requests", "daily_bytes"])
+def test_daily_quota_refusal_names_the_other_way_to_read_the_same_document(monkeypatch, cause):
+    use_search(monkeypatch, _quota_handler(cause, DETAIL))
+    result = call(server.create_server(), "query_file_data", {"service_id": SID})
+    diagnosis = result["diagnosis"]
+    assert diagnosis["cause"] == cause
+    assert diagnosis["alternative"]["tool"] == "call_public_api" and diagnosis["alternative"]["service_id"] == SID
+    assert diagnosis["alternative"]["operation_id"] and diagnosis["retry_at"].endswith("+00:00")
+    steps = result["summary"]["outcome"]["next"]
+    assert result["summary"]["outcome"]["terminal"] is False
+    assert [s["kind"] for s in steps] == ["alternative_route", "retry"] and steps[0]["tool"] == "call_public_api"
+
+
+@pytest.mark.parametrize("detail", [
+    {**DETAIL, "file_info": {"delivery": "agency", "agency_url": "http://agency.example.test/f", "extension": "CSV"}},
+    {**DETAIL, "file_info": {"extension": "HWP5", "delivery": "portal"}},
+], ids=["agency_delivery", "non_tabular"])
+def test_daily_quota_refusal_without_another_way_is_terminal_with_a_retry_time(monkeypatch, detail):
+    use_search(monkeypatch, _quota_handler("daily_requests", detail))
+    result = call(server.create_server(), "query_file_data", {"service_id": SID})
+    diagnosis, outcome = result["diagnosis"], result["summary"]["outcome"]
+    assert "alternative" not in diagnosis and diagnosis["retry_at"]
+    assert outcome["terminal"] is True and [s["kind"] for s in outcome["next"]] == ["retry"]
+    assert outcome["next"][0]["state"] == "deferred"
+
+
+def test_other_preparation_failures_get_no_quota_fields(monkeypatch):
+    use_search(monkeypatch, _quota_handler("too_large", DETAIL))
+    diagnosis = call(server.create_server(), "query_file_data", {"service_id": SID})["diagnosis"]
+    assert "retry_at" not in diagnosis and "alternative" not in diagnosis
+
+
 def test_file_delivery_is_exposed_before_any_portal_download(monkeypatch):
     seen = []
     def handler(request):

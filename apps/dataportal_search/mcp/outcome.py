@@ -468,6 +468,10 @@ def for_call(response: dict[str, Any]) -> dict[str, Any]:
         code = "window_past_end" if summary.get("window_past_end") else "no_display_fields"
         return outcome("unknown", False, checked, reason=(code, f"summary.{'window_past_end' if code == 'window_past_end' else 'selection_status'}"),
                        next_steps=[step("change_input", tool="call_public_api", basis="summary.row_offset")])
+    if cause == "no_data" and diagnosis.get("set_params"):
+        # 코드를 직접 지정한 축이 있어 값 없음이 자료 부재인지 코드 불일치인지 아직 모른다. 전부(ALL)로 한 번 더 부르면 가려진다.
+        return outcome("unknown", False, checked, reason=(cause, "diagnosis.cause"),
+                       next_steps=[step("change_input", tool="call_public_api", basis="diagnosis.set_params")])
     if cause in ("no_data", "no_match", "empty") and diagnosis.get("next") != STANDARD_EXACT_HINT:
         if cause != "no_match" and total is None and not summary.get("provider_result"):
             checked["extent"] = "unverified"
@@ -533,6 +537,14 @@ def for_file(answer: dict[str, Any], result: dict[str, Any] | None = None) -> di
             follow = diagnosis.get("next") == NO_LOCAL_TABLE["next"]
             return outcome("inaccessible", not follow, checked, reason=(cause, "diagnosis.cause"),
                            next_steps=[step("alternative_route", tool="call_public_api", basis="diagnosis.next")] if follow else [])
+        if cause in ("daily_requests", "daily_bytes") and diagnosis.get("retry_at"):
+            # 같은 문서를 읽는 연산이 있으면 지금 갈 수 있는 길이 있고, 없으면 상한이 풀릴 때까지 이 경로에서 할 일이 없다.
+            if isinstance(diagnosis.get("alternative"), dict):
+                return outcome("inaccessible", False, checked, reason=(cause, "diagnosis.cause"),
+                               next_steps=[step("alternative_route", tool="call_public_api", basis="diagnosis.alternative"),
+                                           step("retry", tool="query_file_data", state="deferred", basis="diagnosis.retry_at")])
+            return outcome("inaccessible", True, checked, reason=(cause, "diagnosis.cause"),
+                           next_steps=[step("retry", tool="query_file_data", state="deferred", basis="diagnosis.retry_at")])
         if cause:
             return failure(cause, checked)
         if "tables" in answer:

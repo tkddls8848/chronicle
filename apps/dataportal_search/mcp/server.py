@@ -46,7 +46,7 @@ from .file_projection import (
     FILE_ROWS_LIMIT, FILE_CELL_LIMIT, TEXT_CHARS_LIMIT, FILE_DEFAULT_ROWS,
     NOT_FILE_DATA, NO_LOCAL_TABLE, NO_LOCAL_TABLE_NO_DOWNLOAD,
     no_local_table_by_extension, FILE_QUERY_OPS, OBSERVED_COLUMNS, OBSERVED_VALUES, project_tables, _cut, prepare_body,
-    project_query, query_has_values,
+    project_query, query_has_values, quota_diagnosis,
 )
 from .call_diagnostics import (
     REGISTRATION_ERROR, NO_DATA_HINT, _CAUSES, DISTRICTS_NOTE, KMA_LAND_GRID_NOTE,
@@ -447,6 +447,19 @@ async def no_local_table(service_id: str) -> dict[str, Any]:
     else:
         diagnosis = NO_LOCAL_TABLE if operations else NO_LOCAL_TABLE_NO_DOWNLOAD
     return {"service_id": service_id, "ok": False, "diagnosis": {**diagnosis, "page_url": page_url(service_id)}}
+
+
+async def with_quota_next(service_id: str, diagnosis: dict[str, Any]) -> dict[str, Any]:
+    """하루 수신 상한 거절이면 같은 문서의 대체 읽기 경로 또는 재시도 시각을 붙인다. 다른 원인은 그대로 둔다."""
+    from .publicapi.spec import operations_from_detail
+
+    if diagnosis.get("cause") not in ("daily_requests", "daily_bytes"):
+        return diagnosis
+    try:
+        operations = operations_from_detail(await service_detail(service_id))
+    except (WrongDocType, ServiceNotFound, SearchUnavailable):
+        operations = []
+    return quota_diagnosis(diagnosis, service_id, operations, datetime.now(timezone.utc))
 
 
 async def observed_values(base: str, table: str, where: list[dict[str, Any]] | None,

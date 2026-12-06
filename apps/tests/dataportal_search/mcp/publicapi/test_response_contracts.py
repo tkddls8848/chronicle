@@ -420,6 +420,42 @@ def test_axis_param_gap_gets_a_structured_diagnosis_and_next_frame(sent, message
         assert (hint[1:] not in found["next"]) if hint.startswith("!") else (hint in found["next"])
 
 
+def _no_data_result(failed):
+    if failed:
+        return _provider_refusal("03", "NODATA_ERROR", "자료가 없습니다(NODATA_ERROR).")
+    return PublicApiResult("openapi_new:1", "getList", True, 200, "application/json", {}, "", False, "",
+                           {"rows": 0, "provider_result": {"resultCode": "03", "resultMsg": "NODATA_ERROR"}})
+
+
+@pytest.mark.parametrize("failed", [False, True])
+@pytest.mark.parametrize("sent,narrowed", [
+    # 번호 묶음에 코드를 직접 지정하고 값 없음이면 그 축을 ALL로 바꾼 틀을 준다
+    ({"orgId": "1", "objL1": "13102", "objL2": "ALL"}, {"objL1": "ALL"}),
+    ({"orgId": "1", "objL1": "ALL", "objL2": "A01", "objL3": "ALL"}, {"objL2": "ALL"}),
+    ({"orgId": "1", "objL1": "a1", "objL2": "b2"}, {"objL1": "ALL", "objL2": "ALL"}),
+    # 반대 사례: 번호 인자가 모두 ALL이면 코드 추측이 원인이 아니라 틀을 붙이지 않는다
+    ({"orgId": "1", "objL1": "ALL", "objL2": "all"}, None),
+    ({"orgId": "1", "objL1": "ALL"}, None),
+])
+def test_no_data_with_coded_axes_gets_an_all_params_frame_and_is_not_terminal(sent, narrowed, failed):
+    found = diagnose(_no_data_result(failed), sent, operation=_axis_operation())
+    assert found["cause"] == "no_data" and found.get("set_params") == narrowed
+    if narrowed:
+        assert all(name in found["next"] for name in narrowed) and "ALL" in found["next"]
+        from dataportal_search.mcp import outcome
+        verdict = outcome.for_call({"ok": True, "rows": [], "summary": {"rows": 0, "provider_result": {"resultCode": "03"}},
+                                    "diagnosis": found})
+        assert verdict["verdict"] == "unknown" and verdict["terminal"] is False
+        assert verdict["next"][0]["basis"] == "diagnosis.set_params"
+
+
+def test_no_data_on_an_operation_without_an_axis_family_is_unchanged():
+    doc = detail_document([endpoint()], [request_field("GET /getList", "orgId", required=True),
+                                          request_field("GET /getList", "objL1", required=True)])
+    found = diagnose(_no_data_result(False), {"orgId": "1", "objL1": "13102"}, operation=operations_from_detail(doc)[0])
+    assert found["cause"] == "no_data" and "set_params" not in found
+
+
 def test_numbered_params_that_are_required_or_too_few_are_not_an_axis_family():
     sent = {"orgId": "1", "objL1": "ALL"}
     result = _provider_refusal("11", "NO_MANDATORY_REQUEST_PARAMETER_ERROR", _REFUSALS["NO_MAN"])

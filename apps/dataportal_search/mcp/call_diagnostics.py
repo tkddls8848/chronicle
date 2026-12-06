@@ -144,6 +144,27 @@ def _axis_gap(result: Any, sent: dict[str, str] | None, operation: OperationInfo
     return found
 
 
+def _axis_narrowed(sent: dict[str, str] | None, operation: OperationInfo,
+                   found: dict[str, Any] | None) -> dict[str, Any] | None:
+    """번호 인자 묶음(분류축)에 코드를 직접 지정한 호출이 값 없음(no_data)이면, 그 축을 전부 뜻하는 ALL로 다시 부르라는 틀을 낸다.
+
+    값 없음이 자료 부재가 아니라 추측한 코드가 표의 실제 코드와 달라서일 수 있다. 판정은 응답 모양(값 없음)과 인자 구조
+    (번호 묶음에서 ALL이 아닌 값을 보냄)뿐이다. 이미 모두 ALL이면 코드 추측이 원인이 아니므로 붙이지 않는다.
+    """
+    if not found or found.get("cause") != "no_data":
+        return found
+    family = _axis_family(operation.params)
+    narrowed = [name for name in family if str((sent or {}).get(name, "")).strip().upper() not in ("", "ALL")]
+    if not narrowed:
+        return found
+    return {**found,
+            "next": f"{found['next']} 다만 {', '.join(narrowed)}에 코드를 직접 지정했습니다. 표마다 코드가 달라 추측한 코드면 자료가 있어도"
+                    " 값 없음이 올 수 있으니, 지정한 축을 모두 ALL(전부)로 바꿔 한 번 더 부른 뒤 응답 행의 코드·이름 열로 원하는 행을"
+                    " 고르세요. 항목처럼 메타 응답의 코드를 직접 넣은 다른 인자도 맞는 코드가 아니면 같으니 같은 방식으로 전부를 뜻하는"
+                    " 값으로 바꿔 보세요. 그래도 값 없음이면 그 표의 그 기간에 자료가 없는 것입니다.",
+            "set_params": {name: "ALL" for name in narrowed}}
+
+
 def _page_size_advice(sent: dict[str, str] | None, text: str) -> str:
     """기관 문구가 쪽 크기 상한을 밝힌 경우만 줄이라고 안내한다."""
     if _PAGE_SIZE_TEXT.search(text):
@@ -300,6 +321,8 @@ def diagnose(result: Any, sent: dict[str, str] | None = None, *,
                              f" 체계입니다. 구 코드({codes})가 조회 대상인지 명세·실제 행 표기로 확인하세요.")
         if notes:
             found = {**found, "next": found["next"] + "".join(notes)}
+    if operation:
+        found = _axis_narrowed(sent, operation, found)
     omitted = (result.summary or {}).get("send_without")
     refused = (not result.ok and ((result.summary or {}).get("provider_result") or (result.status or 0) >= 400)
                or any(not row.get("ok") and (row.get("diagnosis") or {}).get("provider_result")

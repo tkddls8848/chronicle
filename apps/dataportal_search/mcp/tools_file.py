@@ -86,7 +86,7 @@ def register_file_tool(mcp: Any, api: Any) -> None:
             if listing.get("ok") is False:
                 diagnosis = dict(listing.get("diagnosis") or {**api.NO_LOCAL_TABLE, "message": "파일을 준비하지 못했습니다."})
                 from .publicapi.service_key import redact_response_urls
-                diagnosis = redact_response_urls(diagnosis)[0]
+                diagnosis = await api.with_quota_next(sid, redact_response_urls(diagnosis)[0])
                 if diagnosis.get("cause") == "read_failed":
                     diagnosis["next"] = "표로 만들지 못한 파일은 call_public_api로 그 문서의 내려받기 연산을 불러 내용을 읽으세요(xlsx는 fields=['content']·text_offset=0)."
                 if diagnosis.get("cause") == "agency_download":
