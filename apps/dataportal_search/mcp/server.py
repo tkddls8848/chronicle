@@ -29,7 +29,7 @@ from mcp.server.fastmcp import Context
 from ..config import (
     action_enabled, detail_items_enabled, files_url, load_settings, mcp_transport_settings, progress_enabled, search_url,
 )
-from .doc_types import DOC_TYPES, FILE_API_TYPE, FILE_DATA_TYPES, doc_type_of, page_url
+from .doc_types import DOC_TYPES, FILE_API_TYPE, FILE_DATA_TYPES, doc_type_of, is_file_data, page_url
 from .file_profiles import project_file_profiles
 from .license_ledger import EMPTY_NOTE, LicenseLedger, render_markdown, report_row
 from .instructions import PROMPT_GUIDE, LOCAL_KEY_HINT, AGENCY_KEY_HINT, CORE_INSTRUCTIONS
@@ -43,7 +43,7 @@ from .document_projection import (
     _fields, project_license, project_freshness, project_detail, project_operation,
 )
 from .file_projection import (
-    FILE_ROWS_LIMIT, FILE_CELL_LIMIT, TEXT_CHARS_LIMIT, FILE_DEFAULT_ROWS, LOCAL_TABLE_TYPE, NOT_FILE_CSV,
+    FILE_ROWS_LIMIT, FILE_CELL_LIMIT, TEXT_CHARS_LIMIT, FILE_DEFAULT_ROWS,
     NOT_FILE_DATA, NO_LOCAL_TABLE, NO_LOCAL_TABLE_NO_DOWNLOAD,
     no_local_table_by_extension, FILE_QUERY_OPS, OBSERVED_COLUMNS, OBSERVED_VALUES, project_tables, _cut, prepare_body,
     project_query, query_has_values,

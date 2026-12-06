@@ -21,15 +21,27 @@ from .agency_pdf import PdfReads
 from .publicapi.spec import checked_url, is_key_param, is_agency_key_param
 
 
+# 글이 이보다 적은데 스크립트가 있으면 본문은 실행 뒤에 그려질 수 있다. 사이트가 아니라 받은 HTML의 글 길이·스크립트 수만 본다.
+SPARSE_TEXT_CHARS = 300
+# 글이 이보다 짧고 스크립트 글자가 글의 이 배수 이상이어도 같게 본다(메뉴만 있는 껍데기 쪽).
+SPARSE_SCRIPT_RATIO = 10
+SPARSE_RATIO_TEXT_CHARS = 1500
+
+
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links, self.text, self.anchor, self.hidden = [], [], None, 0
+        self.script_blocks = self.script_chars = 0
+        self.in_script = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag in {"script", "style", "noscript"}:
             self.hidden += 1
+        if tag == "script":
+            self.script_blocks += 1
+            self.in_script = True
         if tag == "a" and attrs.get("href"):
             self.anchor = [attrs["href"], ""]
         if tag in {"p", "br", "tr", "div", "li"}:
@@ -40,11 +52,15 @@ class Page(HTMLParser):
     def handle_endtag(self, tag):
         if tag in {"script", "style", "noscript"}:
             self.hidden = max(0, self.hidden - 1)
+        if tag == "script":
+            self.in_script = False
         if tag == "a" and self.anchor:
             self.links.append(self.anchor)
             self.anchor = None
 
     def handle_data(self, data):
+        if self.in_script:
+            self.script_chars += len(data.strip())
         if not self.hidden:
             self.text.append(data)
             if self.anchor:
@@ -174,6 +190,13 @@ class AgencyDocuments:
                         if len(links) >= 200:
                             break
                     meta["format"] = "html"
+                    text_chars = len(text)
+                    if page.script_blocks and (text_chars < SPARSE_TEXT_CHARS or (
+                            text_chars < SPARSE_RATIO_TEXT_CHARS and page.script_chars >= SPARSE_SCRIPT_RATIO * text_chars)):
+                        meta["render_notice"] = {
+                            "cause": "js_rendering_possible", "text_chars": text_chars, "script_blocks": page.script_blocks,
+                            "message": "정적 HTML에서 읽힌 글에 비해 스크립트가 많아 본문이 실행 뒤에 그려질 수 있습니다. 이 서버는 스크립트를 실행하지 않습니다.",
+                            "next": "이 글이 없다는 뜻으로 답하지 말고 links의 첨부·하위 안내나 다른 문서를 확인하세요. 없으면 읽지 못했다고 밝히고 page 주소를 알리세요."}
                     links.sort(key=lambda row: not bool(re.search(r"\.(?:pdf|xlsx?|hwpx?|pptx|zip)|download|/file/", row['title'] + row['url'], re.I)))
                 else:
                     meta["format"] = "text"
@@ -231,7 +254,7 @@ def register_agency_tool(mcp, api):
         call_public_api의 summary.document_links가 있으면 같은 service_id·request_id에 그 link_id로 지침서·고시 원문을 읽는다.
         응답 링크는 조회기·요청·수신 응답에 결속되고 300초 뒤 만료된다. 키·쿠키를 붙이지 않는다.
         XLSX·XLS·HWPX·PPTX·PDF 본문, HWP 미리보기를 읽고 긴 글은 next_offset으로 이어 읽는다.
-        match는 본문에서 찾을 문자열이다. JavaScript·로그인·폼 제출·다른 호스트 링크는 지원하지 않는다.
+        match는 본문에서 찾을 문자열이다. JavaScript·로그인·폼 제출·다른 호스트 링크는 지원하지 않고, 글이 적고 스크립트가 많으면 source.render_notice로 알린다.
         PDF는 page_start(1부터 물리 페이지)·page_count(1~10)로 읽는다. processing이면 같은 인자로
         다시 조회한다. job_id·progress에 완료/실패/남은 페이지를 반환한다. next_page로 이어 읽고,
         실패 페이지만 retry_failed=true로 재시도한다. 쪽 범위 없이 match를 주면 문서 전체(최대 1000쪽)에서

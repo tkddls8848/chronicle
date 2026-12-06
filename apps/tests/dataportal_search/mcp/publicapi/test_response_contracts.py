@@ -584,11 +584,11 @@ def test_document_xml_body_and_table_use_existing_text_reading(kind, xml, monkey
         assert "일반 ZIP" in result["diagnosis"]["next"] and "query_file_data" in result["diagnosis"]["next"]
         assert "예 값" not in result["diagnosis"]["next"] and len(seen) == 1
         doc["service_id"] = doc["service_id"].replace("fileData_csv:", "fileData_api:")
-        # 다른 파일 유형에는 허용되지 않은 표 질의 경로를 안내하지 않는다.
+        # fileData_api도 같은 파일 서버 경로로 표를 만들 수 있으므로 같은 안내를 받는다.
         _, other = run(tools.call_tool("call_public_api", {
             "service_id": doc["service_id"], "operation_id": "download"}))
         assert other["diagnosis"]["cause"] == "unsupported_zip"
-        assert "query_file_data" not in other["diagnosis"]["next"] and len(seen) == 2
+        assert "query_file_data" in other["diagnosis"]["next"] and len(seen) == 2
         return
     assert result["ok"], result
     assert result["summary"]["document"]["format"] == kind
@@ -1614,11 +1614,8 @@ def test_partial_file_distinguishes_screen_count_from_received_rows(screen_total
     assert exposed["diagnosis"]["cause"] == "partial_file"
     note, next_step = exposed["summary"]["note"], exposed["diagnosis"]["next"]
     assert "query_file_data" not in note
-    if kind == "fileData_api":
-        assert "query_file_data" not in next_step and "뒤쪽 행" in next_step
-    else:
-        assert "query_file_data" in next_step and "기존 표" in next_step
-        assert "허용" in next_step
+    assert "query_file_data" in next_step and "기존 표" in next_step
+    assert "허용" in next_step
     if conflict:
         assert "전체 2행 중" not in repr(exposed)
         assert "전체 행 수는 미확인" in exposed["summary"]["note"] and "전체 행 수는 미확인" in exposed["diagnosis"]["next"]

@@ -12,18 +12,11 @@ FILE_SQL_ROWS_LIMIT = 200
 FILE_CELL_LIMIT = 80
 TEXT_CHARS_LIMIT = 4000
 FILE_DEFAULT_ROWS = 20
-# 로컬 표를 만드는 유형. 오픈API로도 주는 파일데이터(fileData_api)는 받아 쌓지 않는다.
-LOCAL_TABLE_TYPE = "fileData_csv"
-NOT_FILE_CSV = {
-    "cause": "not_file_csv",
-    "message": "로컬 표는 파일로만 받는 파일데이터(fileData_csv)만 만듭니다. 이 문서는 call_public_api(파일 내려받기)로"
-               " 읽습니다. 결과에 summary.partial_file이 없으면 그것이 파일 전체입니다.",
-    "next": "call_public_api로 부르세요. 4MB를 넘어 앞부분만 읽혔고 전량이 필요할 때만 포털 오픈API 활용신청을 안내하세요.",
-}
+# 로컬 표를 만드는 유형은 파일데이터 둘(doc_types.FILE_DATA_TYPES)이다. 같은 파일을 오픈API로도 주는 fileData_api도 내려받기 주소로 받는다.
 # 파일데이터가 아닌 문서(오픈API·표준데이터). 로컬 표가 없을 뿐이고 활용신청 안내는 맞지 않는다.
 NOT_FILE_DATA = {
     "cause": "not_file_csv",
-    "message": "query_file_data는 파일로만 받는 파일데이터(fileData_csv)의 로컬 표만 묻습니다. 이 문서는 파일데이터가 아닙니다.",
+    "message": "query_file_data는 파일데이터(fileData_csv·fileData_api)의 로컬 표만 묻습니다. 이 문서는 파일데이터가 아닙니다.",
     "next": "list_operations로 연산을 고르고 call_public_api로 조회하세요.",
 }
 NO_LOCAL_TABLE = {

@@ -16,7 +16,7 @@ from dataportal_search.mcp.publicapi.caller import MissingServiceKeyError, Publi
 from dataportal_search.mcp.publicapi.models import PublicApiError
 from tests.dataportal_search.mcp.helpers import use_search
 from tests.dataportal_search.mcp.publicapi.helpers import detail_document, endpoint, simple_document
-from tests.dataportal_search.mcp.test_file_query import API_SID, RESULT as FILE_RESULT, SID, TABLES, handler_for
+from tests.dataportal_search.mcp.test_file_query import NOT_FILE_SID, RESULT as FILE_RESULT, SID, TABLES, handler_for
 from tests.dataportal_search.mcp import test_law_search as law_fixtures
 
 SHAPE = {"version", "verdict", "terminal", "scope_checked", "reason", "next"}
@@ -304,8 +304,8 @@ CALL_CASES = [
      ("partial", False, "unscanned_rows"), "partial_scan"),
     ("full-page-without-total", done([], {"rows": 0, "scanned_rows": 100, "more_possible": True, "note": "더 있을 수 있음", **MATCH}), None,
      ("partial", False, "more_possible"), "partial_scan"),
-    ("file-prefix-only-no-route", done([], {"rows": 0, "scanned_rows": 100, "partial_file": True, **MATCH}, sid="fileData_api:1"), None,
-     ("partial", True, "partial_file"), "partial_file"),
+    ("file-prefix-only-with-local-table-api-type", done([], {"rows": 0, "scanned_rows": 100, "partial_file": True, **MATCH}, sid="fileData_api:1"), None,
+     ("partial", False, "partial_file"), "partial_file"),
     ("file-prefix-only-with-local-table", done([], {"rows": 0, "scanned_rows": 100, "partial_file": True, **MATCH}, sid="fileData_csv:1"), None,
      ("partial", False, "partial_file"), "partial_file"),
     ("page-repeated-by-provider", done([{"a": 1}], {"rows": 1, "scanned_rows": 1, "scan_diagnosis": {
@@ -392,7 +392,7 @@ FILE_CASES = [
     ("result-window", _plain(120, [["a", 1]] * 50, truncated=True), TABLES, {}, ("available", False, None)),
     # 상세에 받을 주소는 있는데 파일 서버에 표가 없다: call_public_api 대안이 남아 있어 끝이 아니다. 주소가 아예 없는 경우는 test_file_query.
     ("no-local-table", None, None, {}, ("inaccessible", False, "no_local_table")),
-    ("wrong-kind-of-document", FILE_RESULT, TABLES, {"service_id": API_SID}, ("out_of_scope", False, "not_file_csv")),
+    ("wrong-kind-of-document", FILE_RESULT, TABLES, {"service_id": NOT_FILE_SID}, ("out_of_scope", False, "not_file_csv")),
     ("several-tables-need-a-choice", FILE_RESULT, {**TABLES, "tables": TABLES["tables"] * 2}, {}, ("unknown", False, "table_selection_required")),
     ("rejected-query", 400, TABLES, {"select": ["x"]}, ("unknown", False, "request")),
 ]

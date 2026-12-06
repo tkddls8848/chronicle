@@ -9,8 +9,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, TYPE_CHECKING
 
-from .doc_types import doc_type_of
-from .file_projection import LOCAL_TABLE_TYPE
+from .doc_types import doc_type_of, is_file_data
 
 if TYPE_CHECKING:
     from .publicapi.spec import OperationInfo
@@ -368,7 +367,7 @@ def _diagnose(result: Any, sent: dict[str, str] | None = None, *,
         if status == "unsupported_zip":
             alternative = (" 같은 문서는 query_file_data로 표를 조회할 수 있습니다"
                            "(public에서는 이미 준비된 표만 조회하며 없으면 그 상태를 알립니다)."
-                           if doc_type_of(result.service_id) == LOCAL_TABLE_TYPE else "")
+                           if is_file_data(result.service_id) else "")
             return {"cause": "unsupported_zip", "message": result.error,
                     "next": "일반 ZIP의 본문 읽기는 지원하지 않습니다." + alternative
                             + " 문서 화면(page_url)에서 파일을 내려받아 확인할 수도 있습니다."}
@@ -473,8 +472,8 @@ def _diagnose(result: Any, sent: dict[str, str] | None = None, *,
                 rest = (" query_file_data로 기존 표를 전량 기준으로 거를 수 있습니다. 표가 없으면"
                         " 저장 명세의 포털 주소에 있는 지원 형식(CSV·TSV·xlsx와 그 ZIP 묶음)의 허용된 준비를"
                         " 한도 안에서 시도합니다."
-                        if doc_type_of(result.service_id) == LOCAL_TABLE_TYPE else
-                        " 이 유형(fileData_api)은 로컬 표가 없어 이 서버로 뒤쪽 행을 읽을 길이 없습니다. 문서 화면에서 파일을"
+                        if is_file_data(result.service_id) else
+                        " 이 유형은 로컬 표가 없어 이 서버로 뒤쪽 행을 읽을 길이 없습니다. 문서 화면에서 파일을"
                         " 받거나 같은 자료의 오픈API를 쓰라고 알리세요.")
                 return {"cause": "partial_file", "next": f"파일 앞부분 {scanned}행만 읽었고 그 안에 맞는 행이 없습니다. "
                         + summary.get("file_count_note", "") + " "

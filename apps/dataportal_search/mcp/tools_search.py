@@ -141,7 +141,7 @@ def register_search_tools(mcp: Any, api: Any) -> None:
         api.attach_experience(sid, projected.get("endpoints", []), operations_from_detail(payload))
         detail = projected if text_offset is None else api.project_detail(payload, field_offset)
         callable_ops = row_accessible(operations_from_detail(payload))
-        if api.doc_type_of(sid) == api.LOCAL_TABLE_TYPE:
+        if api.is_file_data(sid):
             await api.attach_local_tables(detail, sid, callable_ops)
         from .publicapi.seoul import dataset_id, enabled
         if enabled() and dataset_id(sid, payload):

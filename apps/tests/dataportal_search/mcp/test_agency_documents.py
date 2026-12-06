@@ -366,3 +366,27 @@ def test_whole_document_resource_failure_stops_without_repeated_parsing(cause):
         assert first['progress']['failed_pages'] == [{'page': 1, 'cause': cause}]
         assert calls == [1]
     asyncio.run(scenario())
+
+
+# 정적 HTML만 읽혔을 때 본문이 스크립트로 그려질 수 있는지 알리는 구조 판정(사이트와 무관하게 글 길이·스크립트 수만 본다).
+ARTICLE = '<p>' + '지원 대상과 신청 방법을 안내합니다. ' * 40 + '</p>'
+RENDER_CASES = [
+    ('script-shell', '<html><body><div id="app"></div><script src="/app.js"></script></body></html>', True),
+    ('menu-only-with-scripts', '<html><body><ul><li>홈</li><li>소개</li></ul><script>render()</script><script src="/a.js"></script></body></html>', True),
+    ('static-article-with-script', f'<html><body>{ARTICLE}<script>track()</script></body></html>', False),
+    ('empty-without-script', '<html><body><div></div></body></html>', False),
+]
+
+
+@pytest.mark.parametrize('case,html,expected', RENDER_CASES, ids=[row[0] for row in RENDER_CASES])
+def test_static_html_without_body_text_but_with_scripts_reports_js_rendering_possible(monkeypatch, case, html, expected):
+    reader = AgencyDocuments()
+    async def fetch(url, host, **kwargs):
+        return url, html.encode(), 'text/html'
+    monkeypatch.setattr(reader, 'fetch', fetch)
+    result = asyncio.run(reader.read('openapi_link:1', 'https://agency.go.kr/page'))
+    assert result['ok']
+    notice = result['source'].get('render_notice')
+    assert bool(notice) is expected
+    if expected:
+        assert notice['cause'] == 'js_rendering_possible' and notice['script_blocks'] >= 1 and notice['text_chars'] < 300

@@ -87,6 +87,9 @@ class LocalCsvTables:
 
     def list_tables(self, service_id: str) -> tuple[list[TableRef], list[dict[str, Any]]] | None:
         api_id = parse_service_id(service_id)
+        # 사용자가 둔 로컬 CSV는 파일로만 받는 fileData_csv 문서의 것이다. fileData_api 번호로 불러도 이어 주지 않는다.
+        if not service_id.strip().startswith("fileData_csv:"):
+            return None
         root = self._settings.local_csv_dir
         with self._lock:
             for path in list(self._cache):

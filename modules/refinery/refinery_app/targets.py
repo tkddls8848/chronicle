@@ -2,7 +2,7 @@
 
 CLI(`select`)는 crawler fileData_csv 문서를 공개 데이터 계약(`api_spec.operations[].url`·`summary`)으로만
 읽고 FileTarget으로 좁힌다. crawler를 import하지 않는다. 포털이 오픈API로도 주는 파일데이터(`fileData_api`)는
-crawler가 다른 폴더에 두므로 읽지 않는다(내려받아 쌓지 않고 활용신청해 API로 쓴다).
+crawler가 다른 폴더에 두므로 CLI(`select`)는 읽지 않는다. 질의 서버의 요청 본문 준비는 두 유형 모두 받는다.
 
 질의 서버의 `prepare`(`targets_from_request`)는 저장 문서를 읽지 않는다. 사용자 PC에는 그 폴더가 없다.
 요청 본문이 실어 온 주소를 `file_key`의 포털 내려받기 주소 규칙으로 검사해 좁힌다.

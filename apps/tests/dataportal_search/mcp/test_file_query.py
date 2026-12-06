@@ -27,7 +27,8 @@ DETAIL = {"service_id": SID, "name": "CCTV 현황", "provider_agency_name": "안
 PREPARE_BODY = {"files": [{"url": DOWNLOAD, "name": "CCTV 현황"}], "delivery": "portal"}
 # 포털이 오픈API로도 주는 파일데이터. 로컬 표를 만들지 않는다.
 API_SID = "fileData_api:15160547"
-DOCS = {SID: DETAIL, API_SID: {**DETAIL, "service_id": API_SID}}
+NOT_FILE_SID = "openapi_new:15000001"
+DOCS = {SID: DETAIL, API_SID: {**DETAIL, "service_id": API_SID}, NOT_FILE_SID: {**DETAIL, "service_id": NOT_FILE_SID}}
 
 
 def handler_for(tables=TABLES, result=RESULT, seen=None):
@@ -233,3 +234,42 @@ def test_prepare_refused_by_the_file_server_is_a_reasoned_diagnosis(monkeypatch)
     result = call(server.create_server(), "query_file_data", {"service_id": SID})
     assert result["ok"] is False and result["diagnosis"]["cause"] == "no_local_table"
     assert "포털 파일 내려받기 주소가 아닙니다" in result["diagnosis"]["message"]
+
+
+# --------------------------------------------------------------------------- 문서 유형별 전량 질의 경로
+
+def test_file_api_document_with_download_address_is_prepared_and_queried_like_a_file_only_one(monkeypatch):
+    """fileData_api도 포털 내려받기 주소가 있으면 거절하지 않고 같은 파일 서버 경로로 받아 질의한다."""
+    seen = []
+    prepared = {"done": False}
+    def handler(request):
+        seen.append((request.method, request.url.path))
+        if request.url.path.endswith("/prepare"):
+            assert json.loads(request.content) == PREPARE_BODY
+            prepared["done"] = True
+            return httpx.Response(200, json={**TABLES, "service_id": API_SID, "ok": True, "newly_fetched": True})
+        if request.url.path.startswith("/data/files/") and not prepared["done"]:
+            return httpx.Response(404, json={"detail": "missing"})
+        return handler_for({**TABLES, "service_id": API_SID}, {**RESULT, "service_id": API_SID})(request)
+    use_search(monkeypatch, handler)
+    answer = call(server.create_server(), "query_file_data", {"service_id": API_SID, "group_by": ["관리기관명"], "aggregates": [{"fn": "count"}]})
+    assert answer["ok"] and answer["acquisition"]["newly_fetched"] and answer["service_id"] == API_SID
+    assert any(path == f"/data/files/services/{API_SID}/prepare" for _, path in seen)
+
+
+def test_file_api_document_without_download_address_ends_with_a_reason_not_a_wrong_type_refusal(monkeypatch):
+    def handler(request):
+        if request.url.path.startswith("/data/files/"):
+            return httpx.Response(404, json={"detail": "missing"})
+        return httpx.Response(200, json={**DETAIL, "service_id": API_SID, "endpoints": []})
+    use_search(monkeypatch, handler)
+    result = call(server.create_server(), "query_file_data", {"service_id": API_SID})
+    assert result["ok"] is False and result["diagnosis"]["cause"] == "no_local_table"
+    assert result["summary"]["outcome"]["terminal"] is True
+
+
+def test_non_file_document_is_still_refused_with_the_next_route(monkeypatch):
+    use_search(monkeypatch, handler_for())
+    result = call(server.create_server(), "query_file_data", {"service_id": NOT_FILE_SID})
+    assert result["ok"] is False and result["diagnosis"]["cause"] == "not_file_csv"
+    assert "list_operations" in result["diagnosis"]["next"]

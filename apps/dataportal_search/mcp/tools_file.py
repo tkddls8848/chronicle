@@ -26,7 +26,7 @@ def register_file_tool(mcp: Any, api: Any) -> None:
         request_id: str = "",
         sql: str = "",
     ) -> dict[str, Any]:
-        """파일데이터(fileData_csv)를 전량 기준으로 거르고 집계한다. 표가 없으면 문서가 밝힌 포털 내려받기 주소에서 CSV·TSV·xlsx와 그 ZIP 묶음을 이 PC로 한도 안에서 받아 캐시한다.
+        """파일데이터(fileData_csv·fileData_api)를 전량 기준으로 거르고 집계한다. 표가 없으면 문서가 밝힌 포털 내려받기 주소에서 CSV·TSV·xlsx와 그 ZIP 묶음을 이 PC로 한도 안에서 받아 캐시한다.
 
         request_id: 한 요청(질문 하나)의 호출에 같은 값을 넣으면 이용허락범위 장부를 그 요청만 따로 모은다(get_license_report에 같은 값).
 
@@ -58,12 +58,11 @@ def register_file_tool(mcp: Any, api: Any) -> None:
                                               where=bool(where)) if result is not None else None
             return outcome.attach("query_file_data", answer, judged, value_scope=scoped)
 
-        if api.doc_type_of(sid) != api.LOCAL_TABLE_TYPE:
+        if not api.is_file_data(sid):
             wrong = await api.wrong_doc_type(sid)
             if wrong:
                 return done(wrong)
-            refusal = api.NOT_FILE_CSV if api.doc_type_of(sid) == api.FILE_API_TYPE else api.NOT_FILE_DATA
-            return done({"service_id": sid, "ok": False, "diagnosis": {**refusal, "page_url": api.page_url(sid)}})
+            return done({"service_id": sid, "ok": False, "diagnosis": {**api.NOT_FILE_DATA, "page_url": api.page_url(sid)}})
         base = f"/services/{api.quote(sid, safe=':')}/tables"
         acquired: dict[str, Any] = {"newly_fetched": False}
         try:

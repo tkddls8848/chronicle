@@ -279,9 +279,9 @@ import하지 않는다. 실행 서비스(별도 개발판)와는 아무것도 �
   contains·starts_with·ends_with도 대소문자를 구분하고, 빈 칸(NULL)은 is_null·not_null로만 고른다(!=로 걸러도
   빈 칸 행은 빠진다). 틀린 질의는 `error`와 함께 `diagnosis`에 그 표의 열(이름·타입)과 op 목록을 싣는다.
   받아 오지 못해 로컬 표가 없으면 `diagnosis`(`no_local_table`)로 알린다. 내려받기 연산이 있으면 `call_public_api`가 앞 4MB까지
-  CSV·JSON·XML로 읽는다는 대안을, 없으면 문서 화면에서 파일 제공 여부를 확인하라는 말만 한다. `fileData_api` 문서는
-  `not_file_csv`로 거절하되 `call_public_api`로 읽으라고 안내하고(4MB 안의 파일이면 그것이 전량이다), 앞부분만
-  읽혀 전량이 필요할 때만 오픈API 활용신청을 말한다(파일데이터가 아닌 문서는 같은 원인에 `call_public_api` 안내).
+  CSV·JSON·XML로 읽는다는 대안을, 없으면 문서 화면에서 파일 제공 여부를 확인하라는 말만 한다. `fileData_api` 문서도 `fileData_csv`와 같은
+  경로로 상세의 포털 내려받기 주소를 받아 전량 질의한다(문서 유형은 `source`로만 판정, 같은 파일을 오픈API로도 줄 뿐이다).
+  파일데이터가 아닌 문서만 `not_file_csv`로 거절하고 `list_operations`·`call_public_api`를 안내한다.
   1행 이상 일치한 질의는 이용허락범위 장부에 올라간다.
   상세에 로컬 표가 없다는 안내를 붙일 때는 호출 가능한 내려받기 연산과 지원 확장자 계약을 함께 확인해
   `call_public_api` 대안을 제시한다. PDF·HWPX 등 본문 문서도 그 조회기로 읽고, 내려받기 명세도 없으면 `diagnosis.cause=no_file_download`로 알린다.
@@ -585,7 +585,7 @@ import하지 않는다. 실행 서비스(별도 개발판)와는 아무것도 �
   화면 전체 행(`file_info.total_rows`, 수집 당시)이 수신 행수 이상일 때만 `summary.file_total_rows`와 「전체 N행 중 앞 M행」으로 알린다.
   화면값이 수신보다 작으면 원값·관측 하한·불일치와 현재 전체 미확인을 남긴다. 그 상태로
   거른 결과가 0건이면 `diagnosis.cause=partial_file`로 없다고 답하지 말라고 알린다. 후속 동작 안내는
-  진단이 소유한다. `fileData_api`는 뒤쪽 행 조회 불가를 알리고, `fileData_csv`는 기존 표 질의와
+  진단이 소유한다. 파일데이터 두 유형 모두 기존 표 질의와
   허용된 준비를 조건부로 안내한다. 같은 문서의 화면 확장자
   (`file_info.extension`)가 CSV·TSV·TXT·JSON·XML·PDF·HWPX·DOCX·ODT·PPTX·HWP·XLSX가 아닌 한 낱말(XLS·JPG·SHP…)이면 내려받지 않고
   `diagnosis.cause=file_format`(`sent=false`)으로 거절하며, `query_file_data`의 `no_local_table`도 그 형식으로 읽지 못할
@@ -851,7 +851,7 @@ C:\chronicle\apps\dataportal_search\venv\Scripts\python.exe -m dataportal_search
   refinery의 `/services/{service_id}/prepare`로 수신·전처리하고, 실패 사유를 진단으로 낸다. 준비 요청 본문에는 Search 상세가
   밝힌 `endpoints[].url`·`summary`와 `file_info.delivery`·`agency_url`만 싣고(`file_projection.prepare_body`), 모델이 고른 주소는
   싣지 않는다. refinery가 그 주소를 포털 파일 내려받기 주소 규칙(https·`www.data.go.kr`·443·`fileDownload.do`·`atchFileId`·`fileDetailSn`,
-  리다이렉트마다 같은 규칙)으로 검사하고 어긋나면 400으로 거절한다(진단 `no_local_table`). `fileData_api` 문서는 `not_file_csv`로 거절한다.
+  리다이렉트마다 같은 규칙)으로 검사하고 어긋나면 400으로 거절한다(진단 `no_local_table`). 파일데이터가 아닌 문서만 `not_file_csv`로 거절한다.
   파일 서버 주소는 설정이 아니라 `config.files_url()`의 고정 상수다.
 
 - 서비스키는 공공데이터포털 운영 호스트(`apis.data.go.kr`·`api.data.go.kr`·`api.odcloud.kr`)의 HTTPS·기본 포트(443)·사용자정보 없는 주소에만 붙인다.

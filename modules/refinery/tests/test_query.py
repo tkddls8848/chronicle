@@ -40,7 +40,8 @@ def ask(table, **payload):
 
 def test_service_id_must_be_a_canonical_file_data_id():
     assert parse_service_id(" fileData_csv:15159892 ") == "15159892"
-    for bad in ("15159892", "openapi_new:15159892", "fileData_api:15159892", "fileData_csv:12"):
+    assert parse_service_id("fileData_api:15159892") == "15159892"
+    for bad in ("15159892", "openapi_new:15159892", "fileData_csv:12"):
         with pytest.raises(QueryError):
             parse_service_id(bad)
 

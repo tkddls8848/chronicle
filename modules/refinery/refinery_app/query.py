@@ -20,7 +20,8 @@ import duckdb
 from .parquet import quote_ident, quote_literal
 from .store import Manifest
 
-SERVICE_ID = re.compile(r"^fileData_csv:(\d{7,8})$")
+# 파일데이터 둘 다 받는다. 포털이 같은 파일을 오픈API로도 주는 fileData_api도 파일 내려받기 주소로 읽는다.
+SERVICE_ID = re.compile(r"^(fileData_csv|fileData_api):(\d{7,8})$")
 TIMEOUT = 5.0
 MAX_LIMIT = 200
 DEFAULT_LIMIT = 50
@@ -126,13 +127,14 @@ class SqlQuery:
 def parse_service_id(service_id: str) -> str:
     match = SERVICE_ID.match(str(service_id).strip())
     if not match:
-        raise QueryError("service_id는 fileData_csv:{문서번호} 꼴이어야 합니다.")
-    return match.group(1)
+        raise QueryError("service_id는 fileData_csv:{문서번호} 또는 fileData_api:{문서번호} 꼴이어야 합니다.")
+    return match.group(2)
 
 
 def list_tables(manifest: Manifest, storage_dir: Path, service_id: str) -> tuple[list[TableRef], list[dict[str, Any]]]:
     """문서의 질의할 수 있는 표와, 표가 없는 파일의 사유."""
     api_id = parse_service_id(service_id)
+    doc_type = service_id.strip().partition(":")[0]
     tables: list[TableRef] = []
     unavailable: list[dict[str, Any]] = []
     for key, entry in manifest.files.items():
@@ -145,7 +147,7 @@ def list_tables(manifest: Manifest, storage_dir: Path, service_id: str) -> tuple
             continue
         for table in entry.get("tables") or []:
             tables.append(TableRef(
-                f"fileData_csv:{api_id}", table["table"], (entry.get("name") or key) +
+                f"{doc_type}:{api_id}", table["table"], (entry.get("name") or key) +
                 (" / " + table["archive_member"] if table.get("archive_member") else ""), table.get("sheet"),
                 entry.get("fetched_at"), entry.get("origin"), int(table.get("rows") or 0),
                 tuple((column["name"], column["type"]) for column in table.get("columns") or []),

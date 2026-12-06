@@ -18,7 +18,8 @@ from typing import Any
 
 from . import evidence_observations
 from .call_diagnostics import STANDARD_EXACT_HINT
-from .file_projection import LOCAL_TABLE_TYPE, NO_LOCAL_TABLE
+from .doc_types import is_file_data
+from .file_projection import NO_LOCAL_TABLE
 
 VERSION = 1
 VERDICTS = ("available", "absent", "out_of_scope", "partial", "inaccessible", "unknown")
@@ -419,7 +420,7 @@ def for_call(response: dict[str, Any]) -> dict[str, Any]:
         return outcome("partial", True, checked, reason=("sample_preview", "summary.sample_preview"),
                        next_steps=[step("user_action", state="requires_user", basis="diagnosis.next")])
     if partials:
-        csv_only = partials == ["partial_file"] and str(response.get("service_id") or "").startswith(LOCAL_TABLE_TYPE + ":")
+        csv_only = partials == ["partial_file"] and is_file_data(str(response.get("service_id") or ""))
         scan = summary.get("scan_diagnosis") if isinstance(summary.get("scan_diagnosis"), dict) else {}
         scan_cause = scan.get("cause")
         # 같은 쪽을 되풀이해 주는 응답은 재개해도 진행이 없다. 빈 쪽·구조 불일치는 재개 가능성을 확인하지 못한다.
@@ -613,6 +614,8 @@ def for_agency(result: dict[str, Any]) -> dict[str, Any]:
     limits = ["agency_text_only"]
     if fmt == "html":
         limits.append("static_html_only")
+        if source.get("render_notice"):
+            limits.append("js_rendering_possible")
     if source.get("partial"):
         limits.append("preview_only")
     if fmt == "pdf":

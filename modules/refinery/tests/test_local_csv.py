@@ -133,7 +133,7 @@ def test_file_data_api_type_does_not_alias_csv_file(local):
     (directory / "15159892.csv").write_text("지역,인원\n서울,1\n", encoding="utf8")
     with TestClient(create_component(settings)) as client:
         response = client.get("/services/fileData_api:15159892/tables")
-    assert response.status_code == 400
+    assert response.status_code == 404
 
 
 def test_unchanged_csv_reuses_preparation_and_reports_dropped_rows(local, monkeypatch):

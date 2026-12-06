@@ -231,7 +231,7 @@ def test_on_demand_without_addresses_fails_and_keeps_existing_csv_and_preloaded_
     client, manager, seen = demand_client(settings, monkeypatch, {})
     with client:
         assert client.post("/services/fileData_csv:15159892/prepare", json={}).json()["newly_fetched"] is False
-        assert client.post("/services/fileData_api:15159892/prepare", json={}).status_code == 400
+        assert client.post("/services/openapi_new:15159892/prepare", json={}).status_code == 400
         assert client.post("/services/fileData_csv:15159999/prepare", json={"url": "http://127.0.0.1"}).status_code == 400
         assert client.post("/services/fileData_csv:15159999/prepare", json={}).json()["diagnosis"]["cause"] == "no_download"
         assert client.post("/services/fileData_csv:15159999/prepare", json=prepare_body([])).json()["diagnosis"]["cause"] == "no_download"
@@ -416,3 +416,17 @@ def test_prepare_does_not_follow_a_redirect_out_of_the_portal(tmp_path, monkeypa
         result = client.post("/services/fileData_csv:15159892/prepare", json=prepare_body([download("FILE_1")])).json()
     assert not result["ok"] and result["diagnosis"]["cause"] == "download_failed"
     assert seen == ["https://www.data.go.kr/robots.txt", download("FILE_1")]
+
+
+def test_on_demand_prepares_and_queries_a_file_api_document_under_its_own_service_id(tmp_path, monkeypatch):
+    """포털이 오픈API로도 주는 fileData_api도 같은 내려받기 경로로 받고, 응답은 요청한 service_id를 되돌린다."""
+    settings = make_settings(tmp_path)
+    client, manager, seen = demand_client(settings, monkeypatch, {download("FILE_1"): b"name,value\na,1\n"})
+    base = "/services/fileData_api:15159892"
+    with client:
+        result = client.post(base + "/prepare", json=prepare_body([download("FILE_1")])).json()
+        assert result["ok"] and result["newly_fetched"]
+        listed = client.get(base + "/tables").json()
+        assert listed["service_id"] == "fileData_api:15159892" and listed["tables"]
+        queried = client.post(base + f"/tables/{listed['tables'][0]['table']}/query", json={}).json()
+        assert queried["service_id"] == "fileData_api:15159892" and queried["matched_rows"] == 1

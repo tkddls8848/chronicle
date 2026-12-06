@@ -17,7 +17,7 @@
 | 요청 캐시 | `on_demand/`에 별도 보관하고 크기 상한 안에서 오래 안 쓴 문서부터 삭제한다. 미리 준비한 표·문서번호 CSV는 삭제하지 않는다 |
 | 저장 형식 | 표마다 Parquet(zstd) 하나 + `manifest.json`. 질의는 메모리 DuckDB |
 | 형식 범위 | CSV·TSV·xlsx 및 그 파일을 담은 ZIP. 옛 xls·hwp(OLE)·pdf는 `unsupported` |
-| 대상 | crawler `fileData_csv` 문서만. `fileData_api`(포털이 오픈API로도 주는 파일데이터)는 읽지 않는다 |
+| 대상 | CLI(`select`)는 crawler `fileData_csv` 문서만 읽는다. 질의 서버는 `fileData_csv`·`fileData_api`(포털이 오픈API로도 주는 파일데이터) 둘 다 요청 본문의 포털 주소로 받는다 |
 | 받아 둔 원본 CSV | 저장소 밖 스크립트가 받아 둔 `api_storage/fileData_test_csv_files`를 `import-legacy`로 한 번 가져온다 |
 | 문서번호 CSV 조회 | `api_storage/fileData_csv_file/{api_id}.csv`와 `{api_id}__*.csv`를 요청 시 읽어 임시 표로 제공한다. 원본·매니페스트를 수정하지 않는다 |
 | 의존성 | `duckdb`, `openpyxl` |
@@ -89,7 +89,7 @@ modules/refinery/
 문서번호 CSV와 미리 준비된 표가 없을 때 요청의 포털 내려받기 연산만 골라 기존 `fetch`·`process`를
 실행한다. xlsx는 읽을 수 있는 시트마다 별도 표가 되고 ZIP은 아래 안전 규칙으로 항목을 읽는다. ZIP 안의
 일부 항목만 읽히면 그 표와 `unavailable` 사유를 함께 낸다. 여러 내려받기 연산 중 하나라도 수신·전처리에 실패하면
-그 요청의 임시 결과는 공개하지 않고 실패 사유를 낸다. `fileData_api`는 대상이 아니다.
+그 요청의 임시 결과는 공개하지 않고 실패 사유를 낸다. `fileData_api`도 같은 방식으로 받는다(사용자 로컬 CSV는 `fileData_csv`만 잇는다).
 
 MCP `query_file_data`가 표가 없을 때 이 경로를 먼저 부르고, 성공하면 바로 전량 질의한다.
 파일 서버는 loopback 고정 주소(`127.0.0.1:8011`)에만 바인딩한다. robots를 읽지 못하거나 거절되면 파일을 받지 않는다.
@@ -232,8 +232,8 @@ ID로 직접 고른 문서가 없거나 받을 파일이 없으면 즉시 실패
 `https://www.data.go.kr/cmm/cmm/fileDownload.do`이면서 `atchFileId`(`FILE_숫자`)·`fileDetailSn`(숫자)이 있는
 연산이고, 이름은 연산의 `summary`다. 이름이 문서번호가 아닌 파일은 문서로 읽지 않는다.
 
-오픈API로도 주는 파일데이터는 받지 않는다. crawler가 그런 문서를 `fileData_api/`에 두므로 refinery는
-`fileData_csv/`만 읽는다. 그런 파일은 내려받아 쌓지 않고 활용신청해 API로 쓴다(enlister).
+오픈API로도 주는 파일데이터는 CLI가 저장 문서에서 고르지 않는다. crawler가 그런 문서를 `fileData_api/`에 두므로
+`select`는 `fileData_csv/`만 읽는다. 질의 서버 요청 시 수신(`prepare`)은 `fileData_api:{번호}`도 받는다.
 
 ## 원본 수신 (fetch)
 
@@ -452,8 +452,7 @@ python -m pytest -q tests --basetemp C:\tmp\nara-pytest-refinery -p no:cacheprov
   정규화하고 질의 API를 낸다. 원본 수신·전처리·저장(`api_storage/refinery/`의 `manifest.json`·`raw/`·`tables/`)·
   질의 해석을 모두 소유한다. 상세 규칙은 `modules/refinery/README.md`에 있다.
 - crawler 문서는 데이터 계약(`api_spec.operations[].url`·`summary`)으로만 읽고 crawler를 import하지 않는다.
-  `fileData_api`(포털이 오픈API로도 주는 파일데이터)는 읽지 않는다. 그런 파일은 받아 쌓지 않고 활용신청해
-  API로 쓴다. 대상은 ID 목록·번호 범위·전체 중 하나로만 고른다.
+  `fileData_api`(포털이 오픈API로도 주는 파일데이터)는 CLI가 읽지 않고 요청 시 수신만 받는다. 대상은 ID 목록·번호 범위·전체 중 하나로만 고른다.
 - 받는 주소는 `https://www.data.go.kr/cmm/cmm/fileDownload.do`이면서 `atchFileId`·`fileDetailSn`이 있는 것뿐이고,
   파일키는 그 두 값이다. 한 번에 한 건, 요청 사이 1초, 60초, 200MB. robots.txt를 읽지 못하면 받지 않는다
   (404는 허용). 형식은 앞 바이트로 가리고 표로 읽지 못하는 형식(pdf·ole, 포털 오류 화면 html, 이미지 등
