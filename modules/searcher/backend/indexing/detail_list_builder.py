@@ -16,6 +16,8 @@ from .detail_list_store import IndexedRows, write_rows
 from ..search.lexical_retriever import tokenize
 
 TOKEN_VERSION = 2
+# 카드 투영(data_access 등 행에서 만드는 칸)이 바뀌면 올린다. 입력이 같아도 색인을 다시 만들게 한다.
+CARD_VERSION = 2
 
 
 def atomic_bytes(path, data):
@@ -100,7 +102,7 @@ def build(source_root=None, document_root=None, output=None):
             if found and key in inputs:
                 # 보강 결과가 바뀌면 행은 그대로여도 파생 세대를 다시 만든다. 결과가 없으면 입력은 기존과 같다.
                 inputs[key]["enrichment_hash"] = digest({name: value["digest"] for name, value in found.items()})
-        signature = digest({"version": VERSION, "tokens": TOKEN_VERSION, "inputs": inputs, "excluded": excluded})
+        signature = digest({"version": VERSION, "tokens": TOKEN_VERSION, "card": CARD_VERSION, "inputs": inputs, "excluded": excluded})
         if previous.get("signature") == signature:
             return {"changed": False, "rows": len(old_rows), "tokenized": 0, "embeddings": 0, "excluded_lists": excluded}
         old = {r["row"]["key"]: r for r in old_rows}
