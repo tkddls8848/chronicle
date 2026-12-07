@@ -13,7 +13,8 @@ import httpx
 import pytest
 
 from dataportal_search.mcp import server
-from dataportal_search.mcp.progress import PLATEAU_AT, REPEATED_ROUTE_AT, DELTA_KEYS, Evidence, ProgressLedger
+from dataportal_search.mcp.progress import (PLATEAU_AT, REGION_ABSENT_AT, REPEATED_ROUTE_AT, DELTA_KEYS, Evidence, Listing,
+                                            ProgressLedger, QueryRegion)
 from tests.dataportal_search.mcp.helpers import use_search
 
 ZERO = dict.fromkeys(DELTA_KEYS, 0)
@@ -118,6 +119,132 @@ def test_progress_rules(name, steps):
         assert set(block["delta"]) == set(DELTA_KEYS) and block["tracking_complete"] is True
         assert block["work_advanced"] is advanced, (name, number, block)
     assert (REPEATED_ROUTE_AT, PLATEAU_AT) == (2, 3)
+
+
+# --------------------------------------------------------------------------- 목록 하강: 질의 지역 단위가 없는 계열(region_scope)
+#
+# 시군구를 물었는데 그보다 큰 단위(시도)의 이름이 든 행에서 시작한 목록 사슬이 지역 마디 없이 깊어지는 부류의 계약 표다.
+# 지명·연산·인자 이름은 시험 재료일 뿐 판정에 쓰이지 않는다(칸 값이 다음 호출의 요청 값으로 되돌아가는 구조만 본다).
+
+CITY = QueryRegion(unit="sigungu", label="갑도 을시", names=("을시",), codes=("11110",),
+                   ancestors=(("sido", ("갑도", "갑")), ("nation", ("전국",))))
+
+
+def listing(op, links, *rows, **found):
+    found.setdefault("rows", tuple(f"{op}|{'|'.join(row)}" for row in rows))  # 새 행이라 정체 신호는 끼지 않는다.
+    return ev(f"{op}|{'/'.join(links)}", listing=Listing(op=op, links=tuple(links), rows=tuple(tuple(row) for row in rows)), **found)
+
+
+# (이름, 질의 지역을 먼저 정하는가, [(호출, 기대 region_scope 단계 수 또는 None)])
+SCOPE_CASES = [
+    # 상위(시도) 행에서 3단계 내려가도록 응답에 지역 마디가 없으면 셋째 단계에서 신호가 뜬다.
+    ("ancestor-chain-without-region-signals-at-the-third-level", True, [
+        (listing("ls", ["root", "json"], ["갑도", "L1"], ["병도", "L2"]), None),
+        (listing("ls", ["L1", "json"], ["갑도기본", "L11"]), None),
+        (listing("ls", ["L11", "json"], ["토지", "L111"], ["인구", "L112"]), None),
+        (listing("ls", ["L112", "json"], ["성별", "L1121"]), 3),
+        (listing("ls", ["L1121", "json"], ["연령", "L11211"]), 4),
+    ]),
+    # 반대: 다음 깊이의 응답에 지역 마디가 실제로 있으면 신호가 없다.
+    ("a-region-row-in-the-response-means-no-signal", True, [
+        (listing("ls", ["root"], ["갑도", "L1"]), None),
+        (listing("ls", ["L1"], ["갑도기본", "L11"]), None),
+        (listing("ls", ["L11"], ["토지", "L111"], ["을시기본", "L112"]), None),
+    ]),
+    # 반대: 지역 마디 아래로 내려간 가지는 지역 안이라 세지 않는다. 같은 응답의 다른 가지(상위 행)는 계속 센다.
+    ("below-a-region-row-is-inside-the-region", True, [
+        (listing("ls", ["root"], ["갑도", "L1"]), None),
+        (listing("ls", ["L1"], ["갑도기본", "L11"], ["을시기본", "L12"]), None),
+        (listing("ls", ["L12"], ["토지", "L121"]), None),
+        (listing("ls", ["L121"], ["지목", "L1211"]), None),
+        (listing("ls", ["L1211"], ["세목", "L12111"]), None),
+        (listing("ls", ["L11"], ["토지", "L111"]), None),
+        (listing("ls", ["L111"], ["지목", "L1111"]), 3),
+    ]),
+    # 반대: 상위 단위 행을 거치지 않은 계열(주제 폴더)은 지역 이름이 없어도 붙지 않는다.
+    ("a-chain-that-never-met-an-ancestor-row-has-no-signal", True, [
+        (listing("ls", ["root"], ["인구", "A"]), None),
+        (listing("ls", ["A"], ["가구", "B"]), None),
+        (listing("ls", ["B"], ["구성", "C"]), None),
+        (listing("ls", ["C"], ["형태", "D"]), None),
+        (listing("ls", ["D"], ["유형", "E"]), None),
+    ]),
+    # 반대: 질의 지역이 정해지지 않았으면 판정하지 않는다.
+    ("no-resolved-query-region-no-signal", False, [
+        (listing("ls", ["root"], ["갑도", "L1"]), None),
+        (listing("ls", ["L1"], ["갑도기본", "L11"]), None),
+        (listing("ls", ["L11"], ["토지", "L111"]), None),
+        (listing("ls", ["L111"], ["지목", "L1111"]), None),
+    ]),
+    # 요청마다 같은 값(형식·보기 코드)은 하강이 아니다. 매번 응답 칸에도 있는 상수여도 사슬을 잇지 않는다.
+    ("a-constant-sent-every-time-is-not-a-descent", True, [
+        (listing("ls", ["x", "VIEW"], ["갑도", "L1", "VIEW"]), None),
+        (listing("ls", ["y", "VIEW"], ["갑도기본", "L11", "VIEW"]), None),
+        (listing("ls", ["z", "VIEW"], ["토지", "L111", "VIEW"]), None),
+        (listing("ls", ["w", "VIEW"], ["지목", "L1111", "VIEW"]), None),
+    ]),
+    # 다른 연산의 응답은 다른 계열이다.
+    ("another-operation-is-another-series", True, [
+        (listing("a", ["root"], ["갑도", "L1"]), None),
+        (listing("b", ["L1"], ["갑도기본", "L11"]), None),
+        (listing("b", ["L11"], ["토지", "L111"]), None),
+        (listing("b", ["L111"], ["지목", "L1111"]), None),
+    ]),
+    # 지역 코드가 칸 값 그대로 있어도 지역 마디다.
+    ("a-region-code-cell-is-a-region-row", True, [
+        (listing("ls", ["root"], ["갑도", "L1"]), None),
+        (listing("ls", ["L1"], ["갑도기본", "L11"]), None),
+        (listing("ls", ["L11"], ["토지", "L111"], ["코드", "11110"]), None),
+    ]),
+]
+
+
+@pytest.mark.parametrize("name,resolved,steps", SCOPE_CASES, ids=[case[0] for case in SCOPE_CASES])
+def test_region_scope_signals_a_descent_that_has_no_query_region_unit(name, resolved, steps):
+    ledger = ProgressLedger()
+    if resolved:
+        ledger.observe("local", "", "q", ev("search", region=CITY, candidates=("doc",)))
+    for number, (evidence, levels) in enumerate(steps, 1):
+        block = ledger.observe("local", "", "q", evidence)
+        scope = block.get("region_scope")
+        if levels is None:
+            assert scope is None and block["signal"] is None, (name, number, block)
+            continue
+        assert block["signal"] == "region_scope", (name, number, block)
+        assert scope["status"] == "unit_absent" and scope["checked"]["levels_below_nearest_unit"] == levels, (name, number, scope)
+        assert scope["query_region"] == {"name": "갑도 을시", "unit": "sigungu"}
+        assert scope["nearest_unit"] == {"unit": "sido", "name": "갑도"} and scope["next"]
+    assert REGION_ABSENT_AT == 3
+
+
+def test_region_scope_does_not_override_a_stall_signal_and_is_dropped_when_tracking_is_lost():
+    ledger = ProgressLedger(book_fingerprints=3)
+    ledger.observe("local", "", "q", ev("search", region=CITY))
+    for links, rows in ((["root"], [["갑도", "L1"]]), (["L1"], [["갑도기본", "L11"]]), (["L11"], [["토지", "L111"]]),
+                        (["L111"], [["지목", "L1111"]])):
+        block = ledger.observe("local", "", "q", listing("ls", links, *rows, candidates=tuple(r[1] for r in rows)))
+    assert block["signal"] == "unknown" and "region_scope" not in block
+
+
+def test_a_new_query_region_starts_the_descent_over():
+    ledger = ProgressLedger()
+    ledger.observe("local", "", "q", ev("search", region=CITY))
+    for links, row in ((["root"], ["갑도", "L1"]), (["L1"], ["갑도기본", "L11"]), (["L11"], ["토지", "L111"])):
+        ledger.observe("local", "", "q", listing("ls", links, row))
+    other = QueryRegion(unit="sigungu", label="갑도 정시", names=("정시",), ancestors=CITY.ancestors)
+    ledger.observe("local", "", "q", ev("search2", region=other))
+    block = ledger.observe("local", "", "q", listing("ls", ["L111"], ["지목", "L1111"]))
+    assert "region_scope" not in block
+
+
+def test_listing_cells_are_kept_as_fingerprints_not_text():
+    ledger = ProgressLedger()
+    secret = "고유한-칸-마커-77c1"
+    ledger.observe("a", "", "q", ev("search", region=CITY))
+    ledger.observe("a", "", "q", listing("ls", ["root"], ["갑도", secret]))
+    book = next(iter(ledger._books.values()))
+    dumped = repr([{key: value for key, value in vars(tree).items()} for tree in book.trees.values()]).encode("utf-8", "replace")
+    assert secret.encode() not in dumped and book.trees
 
 
 # --------------------------------------------------------------------------- 격리·수명·상한·동시성
@@ -408,6 +535,27 @@ EVIDENCE_CASES = [
     ("region-table-read", "lookup_region", {"name": "마포구"}, {"regions": [{"full_name": "서울 마포구"}]}, "available",
      {"sources": ("region|서울 마포구",)}),
 ]
+
+
+def test_call_rows_become_a_listing_and_search_resolves_the_query_region():
+    from dataportal_search.mcp.tool_tracking import evidence_of
+
+    rows = [{"LIST_NM": "충청북도", "LIST_ID": "V_1_212", "VW_CD": "Z"}, {"LIST_NM": "서울특별시", "LIST_ID": "V_1_201", "VW_CD": "Z"}]
+    values = {"service_id": "openapi_new:1", "operation_id": "list",
+              "params": {"format": "json", "pageNo": "1", "numOfRows": "100", "parentListId": "V_1"}}
+    found = evidence_of("call_public_api", values, {"ok": True, "operation_id": "list", "rows": rows}, [])
+    assert found.listing.op == "openapi_new:1|list" and found.listing.links == ("json", "V_1")
+    assert found.listing.rows[0] == ("충청북도", "V_1_212", "Z") and len(found.listing.rows) == 2
+    inventory = {"region": {"code": "43110", "name": "충청북도 청주시", "unit": "sigungu"}}
+    region = evidence_of("search_api_docs", {"query": "q"}, {"results": [], "region_inventory": inventory}, []).region
+    assert region.unit == "sigungu" and region.label == "충청북도 청주시" and "청주시" in region.names and "43110" in region.codes
+    assert region.ancestors[0] == ("sido", ("충청북도", "충북")) and region.ancestors[1][0] == "nation"
+    sido = {"region": {"code": "43000", "name": "충청북도", "unit": "sido"}}
+    assert evidence_of("search_api_docs", {"query": "q"}, {"results": [], "region_inventory": sido}, []).region is None
+    one = {"regions": [{"full_name": "충청북도 청주시", "lawd_cd": "43110"}]}
+    assert evidence_of("lookup_region", {"name": "청주"}, one, []).region.label == "충청북도 청주시"
+    two = {"regions": one["regions"] + [{"full_name": "충청남도 천안시", "lawd_cd": "44130"}]}
+    assert evidence_of("lookup_region", {"name": "x"}, two, []).region is None
 
 
 @pytest.mark.parametrize("case,tool,values,result,verdict,expected", EVIDENCE_CASES, ids=[row[0] for row in EVIDENCE_CASES])

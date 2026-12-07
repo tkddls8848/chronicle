@@ -69,6 +69,26 @@ def call_status(row: dict[str, Any]) -> dict[str, str] | None:
             "설명·화면 안내로만 참고하세요."}
 
 
+def key_call_status(current: dict[str, str] | None, operations: list[Any]) -> dict[str, str] | None:
+    """받은 연산 명세로 본 기관 키 요구 표시. 색인 요약(call_status)이 키 인자만 보고 낸 agency_key_only를 바로잡는다.
+
+    연산이 기관 키 자리를 갖지 않거나 키 없는 표본(keyless_preview)을 명세가 밝혔으면 그 연산은 키 없이 부를 수 있다.
+    그런 연산이 하나라도 있으면 「기관 키가 필요해 부를 수 없음」을 단정하지 않는다. 키가 없으면 부를 수 없는 연산만 남을 때만 단정한다.
+    다른 표시(활용신청 미등록 등)는 건드리지 않는다."""
+    if current is not None and current.get("status") != "agency_key_only":
+        return current
+    keyed = [op for op in operations if op.agency_key_param]
+    previews = [op for op in keyed if op.call_policy.keyless_preview_rows]
+    if len(keyed) < len(operations):
+        return None
+    if previews:
+        rows = min(op.call_policy.keyless_preview_rows for op in previews)
+        return {"status": "keyless_preview", "note": f"기관 키 없이 연산마다 최대 {rows}행 표본만 부를 수 있습니다(전체 건수·쪽 조회 불가)."}
+    if keyed:
+        return {"status": "agency_key_only", "note": "연산마다 기관이 발급한 키가 필요해 이 서버로는 부를 수 없습니다."}
+    return current
+
+
 def project_search(payload: dict[str, Any], top_k: int) -> dict[str, Any]:
     rows = _dicts(payload.get("results"))[:top_k]
     projected = {

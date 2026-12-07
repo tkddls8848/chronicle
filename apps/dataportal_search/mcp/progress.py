@@ -12,6 +12,12 @@ MCP 프로세스 메모리에만 둔다. 질의·행·본문 원문은 저장하
 - 같은 경로에서 무진전이 연속 2번이면 ``repeated_route``, 질문 전체에서 연속 3번이면 ``plateau``.
 - 새 근거가 나오면 그 경로와 질문의 연속 횟수를 0으로 되돌린다.
 - 처리 중 대기(``waiting``)·처리 진전(``advancing_work``)·이용허락 보고·지침 읽기는 연속 횟수에 넣지 않는다.
+
+목록 계열 하강(``region_scope``): 같은 연산의 응답 행 값을 다음 호출의 요청 인자로 되넘기며 내려가는 호출 사슬을 행 단위로 따라간다.
+행 하나는 질의 지역(검색·지역 조회가 해석한 것)의 이름·코드가 들면 「지역 마디」, 질의 지역의 상위 단위 이름이 들면 「상위 마디」이고,
+상위 마디에서 내려간 행은 지역 마디를 만나기 전까지 ``levels_below``가 늘어난다. 지역 마디 아래는 지역 안이라 세지 않는다.
+상위 마디에서 ``REGION_ABSENT_AT``단계 내려가도록 응답에 지역 마디가 없으면 「이 계열에는 질의 지역 단위가 없음」을 구조로 싣는다.
+지역 이름·코드 같은 공개 지명은 이 책 안에만 두고 행 값은 지문으로만 둔다. 상위 마디를 거치지 않은 계열(주제 폴더 등)에는 붙이지 않는다.
 """
 
 from __future__ import annotations
@@ -33,6 +39,11 @@ BOOK_ROUTES = 128
 BOOK_FINGERPRINTS = 10_000
 REPEATED_ROUTE_AT = 2
 PLATEAU_AT = 3
+REGION_ABSENT_AT = 3
+_ANCESTOR, _REGION = 1, 2
+REGION_SCOPE_NEXT = ("이 목록 계열은 질의 지역보다 큰 단위(nearest_unit)에서 내려왔고 질의 지역 마디가 없습니다. 이미 확인한 그 단위의 값이 "
+                     "있으면 질의 지역 값이 아니라 그 단위의 값임을 밝혀 답하고 더 내려가지 마세요. 다음 깊이에 질의 지역 마디가 나오면 이 신호는 사라집니다.")
+LISTING_CELL_FINGERPRINTS = 2000
 TOMBSTONES = 4096
 # 지문 하나·구간 하나·경로 하나가 차지하는 메모리의 어림값. 상한 계산에만 쓴다.
 _FINGERPRINT_BYTES = 120
@@ -57,11 +68,40 @@ class Evidence:
     checks: tuple[str, ...] = ()
     work: tuple[str, ...] = ()
     counters: tuple[tuple[str, int], ...] = ()  # 늘기만 하는 진행량(처리 완료 쪽 수 등)
+    listing: Listing | None = None
+    region: QueryRegion | None = None  # 이 호출이 해석해 낸 질의 지역. 있으면 책의 질의 지역을 바꾼다.
+
+
+@dataclass(frozen=True)
+class QueryRegion:
+    """검색·지역 조회가 해석한 질의 지역. ``names``·``codes``는 그 지역, ``ancestors``는 가까운 상위부터의 (단위, 이름들)이다."""
+
+    unit: str
+    label: str
+    names: tuple[str, ...]
+    codes: tuple[str, ...] = ()
+    ancestors: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+
+@dataclass(frozen=True)
+class Listing:
+    """목록 응답 하나. ``links``는 이 호출이 요청 인자로 보낸 값, ``cells``는 응답 행의 문자열 칸이다."""
+
+    op: str
+    links: tuple[str, ...] = ()
+    rows: tuple[tuple[str, ...], ...] = ()  # 행마다 문자열 칸
 
 
 @dataclass
 class _Route:
     streak: int = 0
+
+
+@dataclass
+class _Tree:
+    cells: dict[bytes, tuple[int, int, int, int]] = field(default_factory=dict)  # 칸 지문 -> (깊이, 종류, 상위 아래 단계, 상위 단위 순번)
+    sent: set[bytes] = field(default_factory=set)  # 이미 요청에 보낸 값. 매번 같은 값(형식·보기 코드)은 하강이 아니다.
+    nodes: int = 0
 
 
 @dataclass
@@ -76,13 +116,19 @@ class _Book:
     spans: dict[bytes, list[tuple[int, int]]] = field(default_factory=dict)
     counters: dict[bytes, int] = field(default_factory=dict)
     routes: OrderedDict[bytes, _Route] = field(default_factory=OrderedDict)
+    region: QueryRegion | None = None
+    trees: dict[bytes, _Tree] = field(default_factory=dict)
+
+    def cells(self) -> int:
+        return sum(len(tree.cells) + len(tree.sent) for tree in self.trees.values())
 
     def cost(self) -> int:
-        return (_BOOK_BYTES + _FINGERPRINT_BYTES * (len(self.seen) + len(self.rows) + len(self.counters))
+        return (_BOOK_BYTES + _FINGERPRINT_BYTES * (len(self.seen) + len(self.rows) + len(self.counters) + self.cells())
                 + _INTERVAL_BYTES * sum(len(spans) for spans in self.spans.values()) + _ROUTE_BYTES * len(self.routes))
 
     def fingerprints(self) -> int:
-        return len(self.seen) + len(self.rows) + len(self.counters) + sum(len(spans) for spans in self.spans.values())
+        return (len(self.seen) + len(self.rows) + len(self.counters) + self.cells()
+                + sum(len(spans) for spans in self.spans.values()))
 
 
 def _merge(spans: list[tuple[int, int]], start: int, end: int) -> tuple[list[tuple[int, int]], int]:
@@ -205,9 +251,13 @@ class ProgressLedger:
                     signal = "plateau"
                 elif route.streak >= REPEATED_ROUTE_AT:
                     signal = "repeated_route"
+            scope = self._descend(book, evidence) if evidence.kind != "excluded" else None
             complete = not book.reset and not book.saturated
             if not complete:
                 signal = "unknown"
+                scope = None
+            elif scope and signal is None:
+                signal = "region_scope"
             block: dict[str, Any] = {
                 "enabled": True, "request_id": request_id, "sequence": book.sequence, "delta": delta,
                 "work_advanced": advanced, "no_progress_streak": book.streak, "signal": signal,
@@ -215,8 +265,59 @@ class ProgressLedger:
             }
             if book.reset:
                 block["reset"] = True
+            if scope:
+                block["region_scope"] = scope
             self._enforce(key)
             return block
+
+    def _descend(self, book: _Book, evidence: Evidence) -> dict[str, Any] | None:
+        """질의 지역을 기록하고, 상위 마디에서 지역 마디 없이 깊어진 하강 사슬이 있으면 그 사실을 돌려준다."""
+        region = evidence.region
+        if region is not None and region != book.region:
+            book.region, book.trees = region, {}
+        listing, region = evidence.listing, book.region
+        if listing is None or region is None or not listing.rows:
+            return None
+        tree = book.trees.setdefault(self._digest("tree", listing.op), _Tree())
+        links = [self._digest("cell", link) for link in dict.fromkeys(listing.links)]
+        parents = [tree.cells[fingerprint] for fingerprint in links if fingerprint not in tree.sent and fingerprint in tree.cells]
+        if book.cells() < LISTING_CELL_FINGERPRINTS:
+            tree.sent.update(links)
+        parent = max(parents, default=None)  # 가장 깊은 행에서 이어진다.
+        depth = parent[0] + 1 if parent else 0
+        tree.nodes += len(listing.rows)
+        states, region_rows = [], 0
+        for cells in listing.rows:
+            state = self._row_state(region, parent, depth, cells)
+            region_rows += state[1] == _REGION and any(self._mentions(cell, region.names, region.codes) for cell in cells)
+            states.append(state)
+            for cell in cells:
+                fingerprint = self._digest("cell", cell)
+                if fingerprint in tree.cells or (book.cells() < LISTING_CELL_FINGERPRINTS
+                                                 and book.fingerprints() < self._book_fingerprints):
+                    tree.cells[fingerprint] = max(state, tree.cells.get(fingerprint, state))
+        if parent is None or parent[1] != _ANCESTOR or region_rows or parent[2] + 1 < REGION_ABSENT_AT:
+            return None
+        unit, names = region.ancestors[parent[3]]
+        return {"status": "unit_absent", "query_region": {"name": region.label, "unit": region.unit},
+                "checked": {"depth": depth, "levels_below_nearest_unit": parent[2] + 1, "nodes": tree.nodes},
+                "nearest_unit": {"unit": unit, "name": names[0]}, "next": REGION_SCOPE_NEXT}
+
+    def _row_state(self, region: QueryRegion, parent: tuple[int, int, int, int] | None, depth: int,
+                   cells: tuple[str, ...]) -> tuple[int, int, int, int]:
+        if any(self._mentions(cell, region.names, region.codes) for cell in cells) or (parent and parent[1] == _REGION):
+            return depth, _REGION, 0, 0
+        if parent and parent[1] == _ANCESTOR:
+            return depth, _ANCESTOR, parent[2] + 1, parent[3]
+        for index, (_, names) in enumerate(region.ancestors):
+            if any(self._mentions(cell, names, ()) for cell in cells):
+                return depth, _ANCESTOR, 0, index
+        return depth, 0, 0, 0
+
+    @staticmethod
+    def _mentions(cell: str, names: tuple[str, ...], codes: tuple[str, ...]) -> bool:
+        text = "".join(cell.split())
+        return text in codes or any(name in text for name in names)
 
     def _add(self, book: _Book, evidence: Evidence) -> tuple[dict[str, int], bool]:
         delta = dict.fromkeys(DELTA_KEYS, 0)

@@ -40,7 +40,7 @@ from .document_projection import (
     _CODE_SYSTEM_LABELS, _GRANULARITY_LABELS, _REGION_LEVEL_LABELS, _SIDE_LABELS, _SLICE_LABELS, _EXACT_NOTE,
     ENUM_HINT_VALUES, role_label, output_label, _param_line, call_plan, _UNIT_CODE, unit_scope_notes,
     _TARGET_CODE_DESC, unsourced_code_notes, _gateway_common_params, _bigrams, _overlap, rank_operations,
-    _fields, project_license, project_freshness, project_detail, project_operation,
+    _fields, project_license, project_freshness, project_detail, project_operation, key_call_status,
 )
 from .file_projection import (
     FILE_ROWS_LIMIT, FILE_CELL_LIMIT, TEXT_CHARS_LIMIT, FILE_DEFAULT_ROWS,
@@ -79,6 +79,13 @@ def _search_url() -> str:
     return search_url()
 
 
+def _set_status(row: dict[str, Any], status: dict[str, str] | None) -> None:
+    if status is None:
+        row.pop("call_status", None)
+    else:
+        row["call_status"] = status
+
+
 async def attach_call_hints(results: list[dict[str, Any]], query: str = "") -> None:
     """상위 문서에 호출 요약을 붙인다. 연산은 질의에 맞는 것부터 고른다. 하나가 실패해도 검색 결과는 그대로 낸다."""
     from .publicapi.spec import operations_from_detail
@@ -95,6 +102,8 @@ async def attach_call_hints(results: list[dict[str, Any]], query: str = "") -> N
             if all_unregistered(row["service_id"], operations):
                 row["call_status"] = {"status": "registration_required",
                                       "note": "최근 모든 연산이 활용신청 미등록으로 거절됐습니다."}
+            else:
+                _set_status(row, key_call_status(row.get("call_status"), operations))
             return
         endpoints = project_detail(detail)["endpoints"]
         by_url = {endpoint["url"]: endpoint["response_fields"] for endpoint in endpoints}
@@ -108,10 +117,9 @@ async def attach_call_hints(results: list[dict[str, Any]], query: str = "") -> N
                                   "note": "최근 모든 연산이 활용신청 미등록으로 거절됐습니다."}
         if len(operations) > CALL_HINT_OPERATIONS:
             row["call_count"] = len(operations)
-        if "call_status" not in row and all(op.agency_key_param for op in operations):
-            # 받은 연산 명세가 모두 기관 발급 키를 요구한다(색인보다 확실한 근거). 추가 조회 없이 카드에 알린다.
-            row["call_status"] = {"status": "agency_key_only",
-                                  "note": "연산마다 기관이 발급한 키가 필요해 이 서버로는 부를 수 없습니다."}
+        if row.get("call_status", {}).get("status") != "registration_required":
+            # 받은 연산 명세가 색인 요약보다 확실한 근거다. 키 없이 부를 수 있는 연산이 있으면 기관 키 필요를 단정하지 않는다.
+            _set_status(row, key_call_status(row.get("call_status"), operations))
         if operations[0].notes:
             row["document_notes"] = dict(operations[0].notes)
 

@@ -930,6 +930,11 @@ absent·out_of_scope·terminal을 질문 전체나 수집 전체의 부재로 �
   work_advanced, no_progress_streak, signal, tracking_complete}`: 질문(request_id) 단위 진행 장부(MCP 메모리, 원문 비저장).
   `signal`은 `repeated_route`(같은 경로 연속 무진전 2회)·`plateau`(질문 전체 연속 무진전 3회)·`unknown`(request_id 없음·장부 유실, `reset`)이다.
   신호는 호출을 막지 않으며 질문이 답됐거나 불가능하다는 뜻도 아니다. `NARA_DATAPORTAL_PROGRESS=0`이면 `enabled=false`다.
+  `region_scope`: 검색(`region_inventory`)·`lookup_region`이 질의 지역을 시군구 하나로 정한 질문에서, 같은 연산의 응답 행 값을 다음 호출
+  인자로 되넘기며 내려가는 목록 사슬이 질의 지역보다 큰 단위(시도·전국) 이름이 든 행에서 시작해 질의 지역 이름·코드가 든 행 없이 3단계
+  내려가면 `signal=region_scope`와 `progress.region_scope = {status: unit_absent, query_region, checked{depth,levels_below_nearest_unit,nodes},
+  nearest_unit, next}`를 싣는다. 지역 마디가 응답에 있거나 그 아래로 내려간 가지, 상위 단위 행을 거치지 않은 계열(주제 폴더 등)에는 붙지 않는다.
+  판정은 호출 순서·응답 칸·지역 해석 결과뿐이고 연산·인자 이름은 보지 않는다(같은 요청에 매번 보낸 값은 하강으로 세지 않는다).
 - 예외로 끝난 호출은 오류 문구 첫 줄 뒤에 `{"summary":{"outcome":…,"progress":…}}` JSON 한 줄이 붙는다(마지막 줄을 읽는다).
 
 ## 오류 판독과 재전송 차단

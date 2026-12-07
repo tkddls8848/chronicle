@@ -1026,3 +1026,39 @@ def test_a_single_folder_or_short_paths_keep_the_old_order_and_do_not_fold_away_
     assert [r["item_id"] for r in same] == ["S1", "S2", "S3"] and same[0]["family_folded"]["count"] == 2
     short, _ = DetailListRetriever().search("복지 안내")
     assert [r["item_id"] for r in short] == ["T1", "T2", "T3"] and all("family_folded" not in r for r in short)
+
+
+def named(*names):
+    return [[{"id": f"n{i}", "name": name} for i, name in enumerate(names)]]
+
+
+PAD = " 가가 나나 다다 라라 마마 바바 사사 아아 자자 차차"
+
+
+def test_cards_published_for_another_region_rank_behind_unnamed_and_same_region_cards_only_when_the_query_names_a_region(corpus):
+    # 경로가 다른 도시를 발행 지역으로 적은 카드(X)는 관련도가 앞서도 질의 도시가 같거나(S) 지역을 안 적은(N) 카드 뒤로 간다. 지역을 안 적은 질의는 순서가 그대로다.
+    root, _ = publish(corpus, [("X1", "인구 현황"), ("X2", "인구 현황 하"), ("N1", "인구 현황" + PAD + " 하하"), ("S1", "인구 현황" + PAD)],
+                      classification_paths={"X1": named("지역통계", "경상남도", "경상남도창원시기본통계"),
+                                            "X2": named("지역통계", "경기도", "경기도성남시기본통계"),
+                                            "N1": named("통계", "동향"),
+                                            "S1": named("지역통계", "경기도", "경기도수원시기본통계")})
+    build(corpus)
+    retriever = DetailListRetriever()
+    plain = [r["item_id"] for r in retriever.search("인구 현황")[0]]
+    assert plain.index("X1") < plain.index("N1") and plain.index("X2") < plain.index("S1")   # 지역이 없는 질의는 관련도 순서 그대로
+    city = [r["item_id"] for r in retriever.search("수원시 인구 현황")[0]]
+    assert set(city[:2]) == {"N1", "S1"} and set(city[2:]) == {"X1", "X2"}                  # 창원·성남(다른 시군구)은 뒤
+    province = [r["item_id"] for r in retriever.search("경기도 인구 현황")[0]]
+    assert province.index("X1") > province.index("N1") and province.index("X2") < province.index("X1")   # 시도만 지목: 같은 시도 안 다른 시는 충돌 아님
+
+
+def test_region_conflict_is_judged_from_path_nodes_not_titles(corpus):
+    root, _ = publish(corpus, [("C1", "인구 현황"), ("T1", "창원시 인구 현황" + PAD), ("S1", "인구 현황" + PAD + " 하하"), ("W1", "인구 현황" + PAD)],
+                      classification_paths={"C1": named("지역통계", "경상남도", "경상남도김해시기본통계"),
+                                            "T1": named("인구", "동향"),                           # 제목에만 다른 도시 이름: 경로가 지역을 안 적었으니 충돌 아님
+                                            "S1": named("경제일반ㆍ경기", "경기종합지수"),           # 시도 약칭이 마디 가운데에 있는 분류 이름은 지역이 아니다
+                                            "W1": named("지역통계", "경기도", "경기도수원시기본통계")})
+    build(corpus)
+    ids = [r["item_id"] for r in DetailListRetriever().search("수원시 인구 현황")[0]]
+    assert ids.index("C1") == 3 and set(ids[:3]) == {"T1", "S1", "W1"}
+    assert [r["item_id"] for r in DetailListRetriever().search("인구 현황")[0]][0] == "C1"

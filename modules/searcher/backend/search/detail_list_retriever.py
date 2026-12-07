@@ -16,7 +16,7 @@ from ..catalog.scope_eligibility import requested_scope
 from ..core import config
 from ..indexing.detail_list_builder import read_index
 from .lexical_retriever import query_tokens
-from .relevance import QueryRelevance
+from .relevance import QueryRelevance, path_regions
 
 NOTE = "수집 시각 기준 제목·분류·짧은 설명 낱말 검색이라 놓칠 수 있으며, 여기에 없다고 해당 문서에 없다고 판단하지 마세요. 같은 분류의 다른 항목은 sibling_call 또는 classification_paths의 id로 그 문서의 목록 연산을 확인하세요."
 SAME_TITLE_ALTERNATIVE_LIMIT = 3
@@ -26,6 +26,8 @@ PERIOD_POOL_FACTOR = 8
 OUT_OF_PERIOD = ("ends_before", "starts_after", "coarser_cycle")
 # 이 카드는 관련도에 이 배수를 곱해 순서를 매긴다. 기간이 맞아도 주제가 이 띠보다 더 약한 카드는 앞서지 못한다.
 OUT_OF_PERIOD_WEIGHT = 0.7
+# 질의가 지목한 시도·시군구와 다른 지역이 분류 경로에 발행 지역으로 적힌 카드(다른 도시의 통계)에 곱한다. 같은 자리에서 기간 계수와 함께 쓴다.
+REGION_CONFLICT_WEIGHT = 0.7
 # 같은 분류 폴더(경로 마디 전체가 같은 표 묶음: 축 조합만 다른 파생표)에서 한 번에 내는 카드 수. 나머지는 대표 카드에 접어 싣는다.
 FAMILY_LIMIT = 2
 FOLDED_TITLES = 3
@@ -224,12 +226,17 @@ class DetailListRetriever:
                         **{name: row[name] for name in ("service_id", "list_id", "item_id", "detail_call", "license")},
                         **_period_facts(row, matched_records[candidate[3]]["list_key"], requested, period_lists)}))
                 title_counts[key] += 1
-            if requested:
-                # 수록 기간이 질의 기간 밖인 카드는 관련도를 OUT_OF_PERIOD_WEIGHT배로 낮춰 순서를 매긴다(주제가 훨씬 강하면 뒤로 밀리지 않는다).
+            if requested or relevance.has_region:
+                # 수록 기간이 질의 기간 밖이거나 발행 지역이 질의 지역과 다른 카드는 관련도를 배수만큼 낮춰 순서를 매긴다(주제가 훨씬 강하면 뒤로 밀리지 않는다).
                 def rank(entry):
                     record = matched_records[entry[0][3]]
-                    fit_name = _period_facts(record["row"], record["list_key"], requested, period_lists).get("period_fit")
-                    return (entry[0][0], entry[0][1] * OUT_OF_PERIOD_WEIGHT if fit_name in OUT_OF_PERIOD else entry[0][1])
+                    weight = 1.0
+                    if requested and _period_facts(record["row"], record["list_key"], requested, period_lists).get("period_fit") in OUT_OF_PERIOD:
+                        weight *= OUT_OF_PERIOD_WEIGHT
+                    if relevance.has_region and relevance.conflicts_with(*path_regions(
+                            [n.get("name", "") for p in record["row"].get("classification_paths") or [] for n in p])):
+                        weight *= REGION_CONFLICT_WEIGHT
+                    return (entry[0][0], entry[0][1] * weight)
                 grouped.sort(key=rank)
             # 같은 분류 폴더의 카드는 FAMILY_LIMIT장까지(순위 순, 정확 일치는 제외). 남는 칸은 다른 폴더의 최고점 카드가 채우고 모자라면 접힌 것으로 채운다.
             limit = config.DETAIL_LIST_RESULT_LIMIT

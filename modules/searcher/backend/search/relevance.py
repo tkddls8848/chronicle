@@ -181,6 +181,27 @@ def _localities(record: dict[str, Any]) -> set[str]:
     return found
 
 
+_REGION_HEAD = tuple(sorted(_FULL_REGION_NAMES + _SHORT_REGION_NAMES, key=len, reverse=True))
+# 긴 이름이 먼저 맞도록 늘어놓는다(알려진 시·군·구 이름 목록).
+_DISTRICT_HEAD = re.compile("|".join(sorted(map(re.escape, DISTRICT_PROVINCES), key=len, reverse=True)))
+
+
+def path_regions(node_names: list[str]) -> tuple[set[str], set[str]]:
+    """분류 경로 마디 이름이 밝힌 발행 지역: (시도 id 집합, 시군구 이름 집합).
+
+    마디 이름 첫머리의 시도("경상남도김해시기본통계")와 그 뒤의 알려진 시·군·구 이름만 본다. 마디 가운데 낱말은 지역이 아니다.
+    """
+    provinces, localities = set(), set()
+    for name in node_names:
+        name = str(name or "").strip()
+        provinces |= _provinces(name)
+        # 시도 약칭으로 시작하는 시군구("광주시")는 이름 그대로 먼저 본다.
+        rest = next((name[len(head):].lstrip() for head in _REGION_HEAD if name.startswith(head)), name)
+        if found := _DISTRICT_HEAD.match(name) or _DISTRICT_HEAD.match(rest):
+            localities.add(found.group())
+    return provinces, localities
+
+
 class QueryRelevance:
     """질의 하나의 지역 범위와 주제어. 채널 후보 전체를 근거로 한 번 만든다.
 
@@ -252,6 +273,17 @@ class QueryRelevance:
             for wanted in self._localities for actual in named_localities
         ))
         return not conflict
+
+    @property
+    def has_region(self) -> bool:
+        """질의가 시도나 시군구를 하나라도 지목했는가."""
+        return bool(self._provinces or self._localities)
+
+    def conflicts_with(self, provinces: set[str], localities: set[str]) -> bool:
+        """질의가 지목한 지역과 문서가 밝힌 발행 지역(path_regions)이 서로 다른가. 어느 쪽이든 지목이 없으면 충돌이 아니다."""
+        return bool(self._provinces and provinces and not self._provinces & provinces) or bool(
+            self._localities and localities and not any(
+                _same_place(wanted, actual) for wanted in self._localities for actual in localities))
 
     def _region_factor(self, record: dict[str, Any]) -> float:
         penalty = min(1.0, max(0.0, config.COVERAGE_REGION_PENALTY))

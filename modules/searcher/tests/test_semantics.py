@@ -1098,3 +1098,33 @@ def test_period_fit_facts_judge_range_and_cycle_unit_explicitly(periods, request
     assert fit_facts(rows, {"start": start, "end": end, "precision": precision}) == facts
     # 정밀도가 없는 요청(옛 호출)은 주기를 보지 않는다
     assert fit_facts(rows, {"start": start, "end": end})[0] in ("covers", "partial", "ends_before", "starts_after", "unknown")
+
+
+@pytest.mark.parametrize("names,provinces,localities", [
+    (["지역통계", "경상남도", "경상남도김해시기본통계"], {"경남"}, {"김해시"}),
+    (["지역통계", "경기도", "광주시기본통계"], {"경기"}, {"광주시"}),
+    (["대구광역시", "대구광역시사회조사", "동구"], {"대구"}, {"동구"}),
+    (["전남광주통합특별시", "전라남도", "전라남도순천시기본통계"], {"전남", "광주"}, {"순천시"}),
+    (["서울특별시", "서울특별시청년통계"], {"서울"}, set()),
+    # 반대: 마디 가운데나 분류 이름 속 지역 낱말·시군구 단위 표시는 발행 지역이 아니다
+    (["경제일반ㆍ경기", "경기종합지수"], set(), set()),
+    (["인구", "국내인구이동통계"], set(), set()),
+    (["시군구", "시도·시군구별 징수실적"], set(), set()),
+])
+def test_path_regions_reads_only_the_region_a_path_node_starts_with(names, provinces, localities):
+    from backend.search.relevance import path_regions
+    assert path_regions(names) == (provinces, localities)
+
+
+@pytest.mark.parametrize("query,provinces,localities,expected", [
+    ("수원시 인구", {"경기"}, set(), False),
+    ("수원시 인구", {"경남"}, {"창원시"}, True),
+    ("수원시 인구", set(), {"성남시"}, True),
+    ("경기도 인구", {"경기"}, {"성남시"}, False),
+    ("경기도 인구", {"경남"}, set(), True),
+    ("인구 현황", {"경남"}, {"창원시"}, False),
+    ("수원시 인구", set(), set(), False),
+])
+def test_query_region_conflicts_only_with_a_named_other_region(query, provinces, localities, expected):
+    from backend.search.relevance import QueryRelevance
+    assert QueryRelevance(query, []).conflicts_with(provinces, localities) is expected

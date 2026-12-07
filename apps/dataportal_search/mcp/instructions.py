@@ -41,7 +41,7 @@ restricted: true 문서는 설명을 제공하지 않으니 추측 말고 info_u
 같은 정보를 두 번 받지 마세요. 미확인마다 다음 경로와 전환 이유를 정하고 같은 검색 표현을 반복하지 마세요.
 중단·보고: 확인한 경로·제외 이유·미탐색 경로·남은 확인 항목을 나누세요. 중단 원인은 본문 미조회·조건 불일치·예산 소진·인증 차단·기관 오류·사용자 입력 필요·주소 없음·호출 명세 없음·도구 제한으로 구분하세요.
 summary.outcome은 scope_checked 범위에만 적용됩니다. absent·out_of_scope·terminal을 질문 전체나 수집 전체의 자료 부재로 넓히지 마세요. partial은 next를 따르고 값은 summary.value_scope(null은 미확인)와 함께 쓰세요.
-모든 확인 경로가 terminal이거나 summary.progress의 repeated_route·plateau가 반복되는데 구체적인 다음 단계가 없으면 확인 범위·막힌 이유·남은 경로·답하지 못한 항목을 적고 멈추세요. 파일 전달·처리 중 작업·출처 보고는 마치세요. 호출 수만으로 멈추지 마세요.
+모든 확인 경로가 terminal이거나 summary.progress의 repeated_route·plateau·region_scope가 반복되는데 구체적인 다음 단계가 없으면 확인 범위·막힌 이유·남은 경로·답하지 못한 항목을 적고 멈추세요. 파일 전달·처리 중 작업·출처 보고는 마치세요. 호출 수만으로 멈추지 마세요.
 후보에 답이 없는 지역 질문은 region_inventory를 보세요. 목록은 질의 관련도 순이고 bands는 high·low·none 건수입니다. high·low를 next_offset까지 보고 맞는 것이 없고 나머지가 none이면 「이 지역 목록의 제목·설명에서는 찾지 못함(high N·low N 확인·none N건 행 미확인)」으로 쓰고 없음으로 단정하지 마세요. none은 표 행 값을 못 본 것이라 특정 이름·장소면 observed인 none 표는 query_file_data로 확인하세요. 시도 단위는 children으로 시군구를 정해 다시 검색하세요. unknown_scope가 남았거나 complete=false면 「수집 자료 전체에 없음」으로 단정하지 마세요.
 응답에 없는 해석·파일 속성은 추론 또는 미확인이라 밝히세요. summary.export 속성은 서버가 만든 파일의 사실이며 원파일 속성으로 단정하지 마세요.
 답하지 못한 부분에는 기관·요청 기간·지역·오류 또는 0건·제공 범위·답할 수 없는 값·다음 확인 방법을 쓰세요.

@@ -72,8 +72,8 @@ def register_search_tools(mcp: Any, api: Any) -> None:
         연산의 operation_id·호출 주소·요청인자 전부(필수·선택·기본값·설명)·주요 출력값·키 필요 여부)가 있어
         get_api_detail·list_operations 없이 바로 답하거나 call_public_api를 부를 수 있다.
         description_snippets는 질의와 맞는 상세 설명 원문 최대 2구간(text·문자 offset)이다. 구간이 있거나 잘린 설명의 대상·기관이 맞으면 제외하기 전에 상세를 열고 offset을 text_offset으로 이어 읽는다.
-        call_status가 있으면 그 문서는 이 서버로 부를 수 없다(not_callable: 호출 명세 없음·외부 방식 미검증,
-        agency_key_only: 기관 발급 키 필요). calls의 spec_incomplete는 명세에 인자·출력이 없는 연산이다.
+        call_status가 not_callable(호출 명세 없음·외부 방식 미검증)·agency_key_only(기관 발급 키 필요)면 그 문서는 이 서버로 부를
+        수 없다. keyless_preview는 기관 키 없이 표본 행만 부를 수 있다. calls의 spec_incomplete는 명세에 인자·출력이 없는 연산이다.
         doc_role이 guidance인 결과는 일반 안내 문서다. 답은 문서 안 항목에 있으므로 연산의 낱말 검색으로 찾는다.
         guidance_candidate가 있으면 검색 순위와 구별한 일반 안내 문서 후보이며, 관련 여부는 본문 확인이 필요하다.
         detail_items는 기본 켜짐인 제목 낱말 검색이라 놓칠 수 있으며, 수집 중인 detail_items_status.collecting_lists와 partial:true 카드에 없다고 자료가 없다고 판단하지 말고 해당 문서의 목록 연산으로 직접 찾는다.

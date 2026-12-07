@@ -22,7 +22,7 @@ from mcp.server.fastmcp import Context
 from mcp.server.fastmcp.utilities.context_injection import find_context_parameter
 
 from . import evidence_observations, outcome
-from .progress import Evidence, disabled
+from .progress import Evidence, Listing, QueryRegion, disabled
 
 # 표시 창·쪽·읽기 위치는 같은 경로 안의 커서다. 다른 경로가 아니다.
 CURSORS = frozenset({"row_offset", "text_offset", "offset", "field_offset", "page", "page_start", "page_count",
@@ -94,8 +94,44 @@ def _call(result: dict[str, Any], values: dict[str, Any], sid: str, **_: Any) ->
         found.update(sources=(name,), text=_window(name, text["offset"], chunk))
     elif rows:
         found.update(sources=(f"call|{sid}|{operation}",),
-                     rows=tuple(f"{sid}|{operation}|{_canon(row)}" for row in rows))
+                     rows=tuple(f"{sid}|{operation}|{_canon(row)}" for row in rows),
+                     listing=_listing_of(f"{sid}|{operation}", values.get("params"), rows))
     return {**found, "work": tuple(work), "counters": counters}
+
+
+LISTING_ROWS = 500
+LISTING_CELL_CHARS = 120
+
+
+def _listing_of(op: str, params: Any, rows: list[dict[str, Any]]) -> Listing:
+    """목록 하강을 따라갈 재료. 요청 인자 값(쪽 번호 같은 짧은 숫자는 뺀다)과 행마다의 문자열 칸."""
+    links = tuple(value.strip() for value in (params.values() if isinstance(params, dict) else ())
+                  if isinstance(value, str) and len(value.strip()) >= 3 and not (value.strip().isdigit() and len(value.strip()) < 4))
+    return Listing(op=op, links=links, rows=tuple(
+        tuple(value.strip() for value in row.values()
+              if isinstance(value, str) and value.strip() and len(value.strip()) <= LISTING_CELL_CHARS)
+        for row in rows[:LISTING_ROWS]))
+
+
+def _query_region(code: Any) -> QueryRegion | None:
+    """검색·지역 조회가 정한 시군구 하나를 찾는 이름·코드와 상위 단위로 옮긴다. 시군구보다 큰 단위·모르는 코드는 None이다."""
+    from .regions import by_code, region_names
+    region = by_code(str(code or "")) if code else None
+    if region is None or region.level == "sido":
+        return None
+    names = region_names(region)
+    own = {"".join(region.name.split())}
+    own.update("".join(part.split()) for part in region.name.split()[-1:])
+    sido = names["sido"]
+    return QueryRegion(unit=region.level, label=region.full_name, names=tuple(sorted(own, key=len, reverse=True)),
+                       codes=(region.lawd_cd, region.lawd_cd + "00000"),
+                       ancestors=(("sido", (sido, names["sido_short"])), ("nation", ("전국",))))
+
+
+def _search_region(result: dict[str, Any]) -> QueryRegion | None:
+    inventory = result.get("region_inventory")
+    region = inventory.get("region") if isinstance(inventory, dict) else None
+    return _query_region(region.get("code")) if isinstance(region, dict) else None
 
 
 def _file(result: dict[str, Any], values: dict[str, Any], sid: str, **_: Any) -> dict[str, Any]:
@@ -183,7 +219,17 @@ def evidence_of(tool: str, values: dict[str, Any], result: Any, seen: list[evide
         scope = "" if tool == "search_api_docs" else route
         checks = (f"{tool}|{scope}|{verdict}|{observed.reason_code}",)
     waiting = bool(observed and observed.reason_code == "processing")
-    return Evidence(route=route, waiting=waiting, checks=checks, **found)
+    return Evidence(route=route, waiting=waiting, checks=checks, region=_resolved_region(tool, result), **found)
+
+
+def _resolved_region(tool: str, result: Any) -> QueryRegion | None:
+    """검색이 질의에서 정한 지역이나 지역 조회가 하나로 좁힌 지역. 여럿이면 정하지 않는다."""
+    if not isinstance(result, dict):
+        return None
+    if tool == "search_api_docs":
+        return _search_region(result)
+    regions = _dicts(result.get("regions")) if tool == "lookup_region" else []
+    return _query_region(regions[0].get("lawd_cd")) if len(regions) == 1 else None
 
 
 # --------------------------------------------------------------------------- 예외로 끝난 호출의 판정

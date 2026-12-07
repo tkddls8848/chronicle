@@ -3,7 +3,7 @@
 import pytest
 
 from dataportal_search.mcp import server
-from dataportal_search.mcp.document_projection import project_search
+from dataportal_search.mcp.document_projection import call_status, project_search
 from dataportal_search.mcp.license_ledger import LicenseLedger, NO_LICENSE_TEXT, report_row
 from dataportal_search.mcp.publicapi.models import PublicApiResult
 from dataportal_search.mcp.publicapi.spec import OperationInfo, Paging
@@ -211,3 +211,53 @@ def test_guidance_has_no_approval_words_or_institution_lists():
     text = CORE_INSTRUCTIONS + " ".join(skill.instructions for skill in SkillRegistry.load(BUILTIN_DIR).all())
     assert not any(word in text for word in ("challenge", "approval", "approve", "승인 요청"))
     assert "summary.progress" in text and "terminal" in text
+
+
+# --------------------------------------------------------------------------- 기관 키 요구 표시(call_status)
+#
+# 색인 요약이 키 인자만 보고 낸 agency_key_only를 받은 연산 명세로 바로잡는 계약 표다. 문서·기관 이름은 판정에 쓰이지 않는다:
+# 연산이 기관 키 자리를 갖는지, 키 없는 표본을 명세가 밝혔는지(call_policy.keyless_preview_rows)만 본다.
+
+AGENCY_HOST_URL = "https://data.agency.example/api/list"
+
+
+def _hinted(monkeypatch, operations, facets):
+    import asyncio
+    from tests.dataportal_search.mcp.helpers import use_search
+    from tests.dataportal_search.mcp.publicapi.helpers import detail_document, endpoint, request_field
+    import httpx
+
+    endpoints, fields = [], []
+    for name, keyed, policy in operations:
+        row = {**endpoint(url=AGENCY_HOST_URL, path=f"/{name}", operation_id=name), **({"call_policy": policy} if policy else {})}
+        endpoints.append(row)
+        fields.append(request_field(row["endpoint_id"], "pageNo"))
+        if keyed:
+            fields.append(request_field(row["endpoint_id"], "KEY", description="인증키"))
+    document = detail_document(endpoints, fields)
+    use_search(monkeypatch, lambda request: httpx.Response(200, json=document))
+    card = {"service_id": document["service_id"], "name": "n", **({"facets": {"callable": facets}} if facets is not None else {})}
+    card.update({"call_status": call_status(card)} if call_status(card) else {})
+    asyncio.run(server.attach_call_hints([card], "q"))
+    return card.get("call_status")
+
+
+PREVIEW = {"keyless_preview_rows": 5}
+KEY_CASES = [
+    # 키가 필요한 연산만 남으면 그대로 단정한다(반대 사례).
+    ("every-operation-needs-the-key", [("a", True, None), ("b", True, None)], ["agency_key"], "agency_key_only"),
+    # 키 없는 표본을 명세가 밝힌 연산은 키 없이 부를 수 있다. 색인 요약의 단정을 바로잡는다.
+    ("declared-keyless-preview-is-callable", [("a", True, PREVIEW)], ["agency_key"], "keyless_preview"),
+    ("mixed-preview-and-keyed-is-callable", [("a", True, PREVIEW), ("b", True, None)], ["agency_key"], "keyless_preview"),
+    # 기관 키 자리가 없는 연산이 하나라도 있으면 단정하지 않는다.
+    ("an-operation-without-a-key-slot-is-callable", [("a", True, None), ("b", False, None)], ["agency_key"], None),
+    # 색인 요약이 없는 문서도 연산 명세로 같은 판단을 한다.
+    ("no-index-facets-uses-the-operations", [("a", True, None)], None, "agency_key_only"),
+    ("no-index-facets-preview", [("a", True, PREVIEW)], None, "keyless_preview"),
+]
+
+
+@pytest.mark.parametrize("name,operations,facets,expected", KEY_CASES, ids=[case[0] for case in KEY_CASES])
+def test_key_call_status_follows_the_operation_spec(monkeypatch, name, operations, facets, expected):
+    status = _hinted(monkeypatch, operations, facets)
+    assert (status or {}).get("status") == expected, (name, status)
