@@ -482,6 +482,10 @@ class LexicalRetriever:
         self._postings: dict[str, tuple[array, array]] = {}
         self._topic_fields: dict[int, tuple[str, ...]] = {}
         self._topic_records: list[dict] = []
+        # 주제어 가중치용 문서별 머리 문자열과 ID. 검색마다 후보 수만 개를 다시 모으지 않으려고 적재 때 만든다.
+        self._topic_heads: list[str] = []
+        self._topic_ids: list[str] = []
+        self._norms: list[float] = []
         self._guides: list[dict] = []
         self._doc_lens: list[float] = []
         self._avg_len = 0.0
@@ -501,11 +505,12 @@ class LexicalRetriever:
                 return
             # 완성 전에는 다른 요청이 빈 코퍼스나 일부 토큰만 읽지 못하게 한다.
             metadata, source = _load_current_corpus()
-            from .relevance import TopicCoverage
+            from .relevance import TopicCoverage, topic_head
 
             postings: dict[str, tuple[array, array]] = {}
             topic_fields = {}
             topic_records, guides = [], []
+            topic_heads, topic_ids = [], []
             doc_lens = []
             df: dict[str, int] = defaultdict(int)
             for idx, meta in enumerate(metadata):
@@ -516,6 +521,8 @@ class LexicalRetriever:
                 record = {"api_id": meta.get("api_id", "")} if isinstance(metadata, DocumentRows) else meta
                 topic_records.append(record)
                 topic_fields[id(record)] = TopicCoverage._fields(meta)
+                topic_heads.append(topic_head(topic_fields[id(record)]))
+                topic_ids.append(str(record.get("api_id", "")))
                 if is_guidance_document(meta):
                     guides.append(dict(meta, score=0.0))
                 for token, tf in freqs.items():
@@ -529,8 +536,12 @@ class LexicalRetriever:
             self._metadata, self._source = metadata, source
             self._postings, self._topic_fields = postings, topic_fields
             self._topic_records, self._guides = topic_records, guides
+            self._topic_heads, self._topic_ids = topic_heads, topic_ids
             self._doc_lens, self._df = doc_lens, df
             self._avg_len = (sum(doc_lens) / len(doc_lens)) if doc_lens else 0.0
+            # 문서 길이 정규화 값은 질의와 무관하다. 검색 반복문과 같은 식으로 한 번만 계산한다.
+            self._norms = [config.BM25_K1 * (1 - config.BM25_B + config.BM25_B * length / (self._avg_len or 1.0))
+                           for length in doc_lens]
             self._loaded = True
 
     def reload(self) -> None:
@@ -620,28 +631,24 @@ class LexicalRetriever:
             df = self._df[token]
             idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
             # 문서마다 더하는 순서는 기존과 같은 질의 토큰 순서다.
+            norms, k1_plus = self._norms, config.BM25_K1 + 1
             for idx, tf in zip(*self._postings[token]):
                 if not tf:
                     continue
-                norm = config.BM25_K1 * (
-                    1
-                    - config.BM25_B
-                    + config.BM25_B * self._doc_lens[idx] / (self._avg_len or 1.0)
-                )
-                scores[idx] = scores.get(idx, 0.0) + (
-                    idf
-                    * tf
-                    * (config.BM25_K1 + 1)
-                    / (tf + norm)
-                )
+                scores[idx] = scores.get(idx, 0.0) + (idf * tf * k1_plus / (tf + norms[idx]))
 
         from .relevance import QueryRelevance, TopicCoverage
 
         # 점수가 같으면 기존 전체 순회처럼 코퍼스 순서를 보존한다.
         matched = sorted(idx for idx, score in scores.items() if score > 0)
         candidates = {idx: self._topic_records[idx] for idx in matched}
-        coverage = TopicCoverage(QueryRelevance(query, []).topics, list(candidates.values()),
-                                 field_cache=self._topic_fields)
+        topics = QueryRelevance(query, []).topics
+        identities = {self._topic_ids[idx]: self._topic_records[idx] for idx in matched}
+        if len(identities) == len(matched):
+            heads = "\x00".join([self._topic_heads[idx] for idx in matched])
+            coverage = TopicCoverage.prepared(topics, identities, heads, field_cache=self._topic_fields)
+        else:
+            coverage = TopicCoverage(topics, list(candidates.values()), field_cache=self._topic_fields)
         ordered = top_by_coverage(matched, scores, lambda idx: coverage.strength(candidates[idx]),
                                   max(1, top_k, REFERENCE_DEPTH))
         ranked = ordered[: max(1, top_k)]

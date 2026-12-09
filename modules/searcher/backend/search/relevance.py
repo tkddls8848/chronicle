@@ -334,6 +334,22 @@ class QueryRelevance:
         return [record for _, record in accepted]
 
 
+def topic_head(fields: tuple[str, ...]) -> str:
+    """주제어 가중치를 셀 때 쓰는 문서의 제목·키워드 머리 문자열."""
+    return f"{fields[0]}\x02{fields[1]}"
+
+
+class _RecordTexts:
+    """ID → [필드]를 필요할 때만 만든다. TopicCoverage._texts의 get만 흉내 낸다."""
+
+    def __init__(self, records: dict[str, dict[str, Any]], fields) -> None:
+        self._records, self._fields = records, fields
+
+    def get(self, identity: str, default=None):
+        record = self._records.get(identity)
+        return default if record is None else [self._fields(record)]
+
+
 class TopicCoverage:
     """제목·키워드의 드문 낱말을 중심으로 질의 전체의 덮임을 센다."""
 
@@ -346,17 +362,35 @@ class TopicCoverage:
         self._texts = defaultdict(list)
         for item in evidence:
             self._texts[str(item.get("api_id", ""))].append(self._cached_fields(item))
-        count = len(self._texts)
-        # 문서마다 제목·키워드를 구분 문자로 이어 한 문자열로 만들고, 주제어가 든 문서 수를 정규식 한 번으로 센다.
-        # 매치는 그 문서 끝(\x00)까지 먹으므로 한 문서는 한 번만 센다. 후보 수만큼 Python으로 도는 것보다 빠르다.
-        heads = "\x00".join("\x01".join(f"{title}\x02{keywords}" for title, keywords, _, _ in texts)
-                            for texts in self._texts.values())
+        heads = "\x00".join("\x01".join(topic_head(fields) for fields in texts) for texts in self._texts.values())
+        self._set_weights(len(self._texts), heads)
+
+    @classmethod
+    def prepared(cls, topics: list[str], records: dict[str, dict[str, Any]], heads: str, *,
+                 field_cache: dict[int, tuple[str, ...]]) -> "TopicCoverage":
+        """ID가 겹치지 않는 근거를 미리 만든 머리 문자열(topic_head를 \\x00으로 이은 것)로 받는다.
+
+        records는 ID → 근거 레코드다. 근거마다 필드를 다시 모으지 않아 후보가 수만 개여도 가볍다.
+        """
+        self = cls.__new__(cls)
+        self.topics = topics
+        self._field_cache = field_cache
+        self._ratios, self._primary = {}, {}
+        self._texts = _RecordTexts(records, self._cached_fields)
+        self._set_weights(len(records), heads)
+        return self
+
+    def _set_weights(self, count: int, heads: str) -> None:
+        # 문서마다 제목·키워드를 이은 머리 문자열에서 주제어가 든 문서 수를 정규식 한 번으로 센다.
+        # 매치는 그 문서 끝(\x00)까지 먹으므로 한 문서는 한 번만 센다. 필드는 _topic_text로 정리돼 구분 문자가 없다.
         self.weights = []
-        for topic in topics:
-            frequency = (len(re.findall(re.escape(topic) + "[^\x00]*", heads))
-                         if topic and not re.search("[\x00-\x02]", topic) else
-                         sum(any(topic in title or topic in keywords for title, keywords, _, _ in texts)
-                             for texts in self._texts.values()))
+        for topic in self.topics:
+            if not topic:
+                frequency = count
+            elif re.search("[\x00-\x02]", topic):
+                frequency = 0
+            else:
+                frequency = len(re.findall(re.escape(topic) + "[^\x00]*", heads))
             # 제목에 없는 출력 필드 이름은 희귀해도 주제어보다 세지 않는다.
             self.weights.append(math.log1p(count / frequency) if frequency else 0.25)
         self._weight_sum = sum(self.weights) or 1.0

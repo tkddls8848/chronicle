@@ -1,6 +1,7 @@
 """검색 채널 후보의 수집 범위와 최종 랭킹 정책."""
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -17,6 +18,9 @@ from .relevance import QueryRelevance, topic_query
 
 Candidate = dict[str, Any]
 CandidateSearch = Callable[[str, int], list[Candidate]]
+# 어휘 검색을 벡터 검색(faiss·ONNX는 GIL을 풀고 돈다)과 겹쳐 돌린다. 벡터 검색은 진단을 ContextVar에 남기므로
+# 호출한 스레드에 두고, 어휘 검색만 이 풀로 보낸다. 어휘 작업은 다른 작업을 다시 넣지 않아 풀이 차도 교착하지 않는다.
+_LEXICAL_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="lexical")
 DetailAvailability = Callable[[str], bool]
 
 
@@ -138,8 +142,12 @@ def _rank_intent(
     pool = max(top_k, config.CANDIDATE_POOL)
     # 융합 폭은 돌려줄 건수와 무관하다. top_k마다 폭이 달라지면 같은 질의의 1위가 바뀐다.
     candidate_k = max(top_k, config.MAX_TOP_K)
-    vector_pool = vector_search(query, pool) if use_vector else []
-    lexical_pool = lexical_search(topic_query(query), pool)
+    if use_vector:
+        lexical_future = _LEXICAL_POOL.submit(lexical_search, topic_query(query), pool)
+        vector_pool = vector_search(query, pool)
+        lexical_pool = lexical_future.result()
+    else:
+        vector_pool, lexical_pool = [], lexical_search(topic_query(query), pool)
     relevance = QueryRelevance(subject_query, vector_pool + lexical_pool)
     # 걸러 낸 뒤에도 채널의 원래 순위로 융합한다. 깊은 순위 문서가 빈자리를 채워 앞 순위처럼 점수를 받지 않게 한다.
     vector_ranks, vector_candidates = _in_scope(vector_pool, relevance, candidate_k)

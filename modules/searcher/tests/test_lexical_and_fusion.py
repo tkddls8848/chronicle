@@ -178,6 +178,14 @@ def test_topic_weights_count_documents_whose_title_or_keywords_hold_the_topic(to
         frequency = sum(any(topic in title or topic in keywords for title, keywords, _, _ in texts) for texts in groups.values())
         expected.append(math.log1p(len(groups) / frequency) if frequency else 0.25)
     assert coverage.weights == expected
+    # 검색기가 미리 만든 머리 문자열로 받는 경로도 ID가 겹치지 않으면 같은 가중치·덮임을 낸다.
+    if len(groups) == len(evidence):
+        from backend.search.relevance import topic_head
+        prepared = TopicCoverage.prepared(topics, {item["api_id"]: item for item in evidence},
+                                          "\x00".join(topic_head(TopicCoverage._fields(item)) for item in evidence),
+                                          field_cache={})
+        assert prepared.weights == expected
+        assert [prepared.strength(item) for item in evidence] == [coverage.strength(item) for item in evidence]
 
 
 @pytest.mark.parametrize("evidence", [[], [
