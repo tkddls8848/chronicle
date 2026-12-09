@@ -441,8 +441,17 @@ def test_source_corruption_after_build_is_excluded_without_retokenizing(corpus):
     assert rows == [] and status["excluded_lists"]
 
 
-@pytest.mark.parametrize("changed", ["parent", "manifest", "attempt"])
-def test_item_manifest_projection_reuses_parsing_but_checks_bytes_with_unchanged_stat(corpus, monkeypatch, changed):
+@pytest.mark.parametrize("changed,keep_stat,detected", [
+    # 원문 문서는 매번 바이트를 확인한다. 크기·수정 시각을 되돌려도 잡는다.
+    ("parent", True, True),
+    # 장부는 다시 쓰면(수정 시각이 바뀌면) 다시 해시해 잡는다.
+    ("manifest", False, True),
+    ("attempt", False, True),
+    # 크기·수정 시각·파일 번호까지 그대로인 장부 변조는 놓친다. 검색마다 큰 장부를 다시 해시하지 않으려고 받아들인 한계다.
+    ("manifest", True, False),
+    ("attempt", True, False),
+])
+def test_item_manifest_projection_reuses_verification_until_file_stat_changes(corpus, monkeypatch, changed, keep_stat, detected):
     import os
     from backend.catalog import detail_lists
     root, parent = publish(corpus, [("01", "지원")])
@@ -465,15 +474,21 @@ def test_item_manifest_projection_reuses_parsing_but_checks_bytes_with_unchanged
     monkeypatch.setattr(detail_lists.json, "loads", checked)
     retriever = DetailListRetriever()
     assert retriever.search("지원")[0]
+    reads, read_checked = [], detail_lists.read_checked
+    monkeypatch.setattr(detail_lists, "read_checked", lambda *a: reads.append(a[1]["path"]) or read_checked(*a))
     assert retriever.search("지원")[0]
     assert calls == {"manifest": 1, "attempt": 1}, "같은 공개/실행 장부 전체를 반복 해석하면 안 된다"
+    assert reads == [], "파일이 그대로면 큰 장부를 다시 읽어 해시하지 않는다"
     target = {"parent": parent, "manifest": manifest_path, "attempt": path}[changed]
     stat = target.stat()
     target.write_bytes(target.read_bytes().replace(b'"hub"', b'"hut"') if changed == "parent"
                        else target.read_bytes().replace(b'large ledger', b'large ledges'))
-    os.utime(target, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    os.utime(target, ns=(stat.st_atime_ns, stat.st_mtime_ns + (0 if keep_stat else 1_000_000_000)))
     rows, status = retriever.search("지원")
-    assert not rows and status["excluded_lists"][0]["reason"] == ("parent_changed" if changed == "parent" else "checksum_mismatch")
+    if detected:
+        assert not rows and status["excluded_lists"][0]["reason"] == ("parent_changed" if changed == "parent" else "checksum_mismatch")
+    else:
+        assert rows and not status["excluded_lists"]
 
 
 def test_concurrent_readers_observe_only_complete_generations_and_writer_is_exclusive(corpus):

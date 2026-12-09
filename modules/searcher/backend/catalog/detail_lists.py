@@ -273,17 +273,26 @@ SEARCH_MANIFEST_FIELDS = (
 
 
 def _checked_metadata(root, ref, cache, kind, fields):
-    # 큰 실행/공개 장부도 전체 바이트·해시는 매번 확인한다. 해석한 Search 투영만 재사용한다.
-    data = read_checked(root, ref)
+    # 캐시가 있으면 한 번 바이트·해시를 확인한 장부는 파일의 크기·수정 시각·파일 번호가 그대로인 동안 다시 읽지 않는다.
+    # 큰 장부를 검색마다 다시 해시하면 질의당 수백 ms가 든다. 수집 도구가 다시 쓰면 수정 시각이 바뀌어 다시 확인한다.
+    # 크기·수정 시각까지 되돌린 변조는 놓친다(api_storage 쓰기 권한이 있어야 하는 일이라 받아들인 한계다).
     key = (str(root), kind)
     cached = cache.get(key) if cache is not None else None
+    signature = None
+    if cache is not None:
+        stat = safe_path(root, ref["path"]).stat()
+        signature = (stat.st_size, stat.st_mtime_ns, stat.st_ino)
+        if cached is not None and cached[0] == ref["sha256"] and cached[2] == signature:
+            return cached[1]
+    data = read_checked(root, ref)
     if cached is not None and cached[0] == ref["sha256"]:
+        cache[key] = ref["sha256"], cached[1], signature
         return cached[1]
     parsed = json.loads(data)
     if cache is None or not isinstance(parsed, dict):
         return parsed
     value = {name: parsed[name] for name in fields if name in parsed}
-    cache[key] = ref["sha256"], value
+    cache[key] = ref["sha256"], value, signature
     return value
 
 
