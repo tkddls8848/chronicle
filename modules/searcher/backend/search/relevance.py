@@ -347,11 +347,14 @@ class TopicCoverage:
         for item in evidence:
             self._texts[str(item.get("api_id", ""))].append(self._cached_fields(item))
         count = len(self._texts)
-        single_texts = [texts[0] for texts in self._texts.values()] if count == len(evidence) else None
+        # 문서마다 제목·키워드를 구분 문자로 이어 한 문자열로 만들고, 주제어가 든 문서 수를 정규식 한 번으로 센다.
+        # 매치는 그 문서 끝(\x00)까지 먹으므로 한 문서는 한 번만 센다. 후보 수만큼 Python으로 도는 것보다 빠르다.
+        heads = "\x00".join("\x01".join(f"{title}\x02{keywords}" for title, keywords, _, _ in texts)
+                            for texts in self._texts.values())
         self.weights = []
         for topic in topics:
-            frequency = (sum(topic in fields[0] or topic in fields[1] for fields in single_texts)
-                         if single_texts is not None else
+            frequency = (len(re.findall(re.escape(topic) + "[^\x00]*", heads))
+                         if topic and not re.search("[\x00-\x02]", topic) else
                          sum(any(topic in title or topic in keywords for title, keywords, _, _ in texts)
                              for texts in self._texts.values()))
             # 제목에 없는 출력 필드 이름은 희귀해도 주제어보다 세지 않는다.

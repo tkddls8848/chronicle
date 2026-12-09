@@ -15,7 +15,7 @@ import math
 import re
 import threading
 from array import array
-from bisect import bisect_left
+from bisect import bisect_left, insort
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
@@ -27,6 +27,22 @@ from ..core.metadata_store import MetadataStore, DocumentRows, write_metadata
 # 관련도 판정(relevance)의 눈금: 같은 질의로 코퍼스를 검색한 상위 몇 건의 coverage를 기준으로 삼고, 주제 낱말은 문서 비율이 이 이하인 것이다.
 REFERENCE_DEPTH = 10
 DISTINCT_DF = 0.02
+
+
+def top_by_coverage(matched: list[int], scores: dict[int, float], strength, limit: int) -> list[int]:
+    """`sorted(matched, key=점수*(0.2+0.8*strength), reverse=True)[:limit]`와 같은 목록을 덜 계산해 돌려준다.
+
+    strength는 0~1이라 최종 점수는 BM25 점수를 넘지 않는다. BM25 높은 순으로 덮임을 계산하다가 다음 후보의 BM25가
+    지금 limit번째 최종 점수보다 작으면 멈춘다. 같은 점수는 matched 순서(코퍼스 순서)를 따른다.
+    """
+    kept: list[tuple[float, int]] = []  # (-최종 점수, matched 순서) 오름차순, 많아야 limit개
+    order = {idx: rank for rank, idx in enumerate(matched)}
+    for idx in sorted(matched, key=lambda i: -scores[i]):
+        if len(kept) >= limit and scores[idx] < -kept[-1][0]:
+            break
+        insort(kept, (-(scores[idx] * (0.2 + 0.8 * strength(idx))), order[idx]))
+        del kept[limit:]
+    return [matched[rank] for _, rank in kept]
 
 _ASCII_WORD_RE = re.compile(r"[a-z0-9]+")
 _CJK_RE = re.compile(r"[가-힣ㄱ-ㆎ一-鿿]+")
@@ -626,11 +642,8 @@ class LexicalRetriever:
         candidates = {idx: self._topic_records[idx] for idx in matched}
         coverage = TopicCoverage(QueryRelevance(query, []).topics, list(candidates.values()),
                                  field_cache=self._topic_fields)
-        ordered = sorted(
-            matched,
-            key=lambda idx: scores[idx] * (0.2 + 0.8 * coverage.strength(candidates[idx])),
-            reverse=True,
-        )
+        ordered = top_by_coverage(matched, scores, lambda idx: coverage.strength(candidates[idx]),
+                                  max(1, top_k, REFERENCE_DEPTH))
         ranked = ordered[: max(1, top_k)]
         self._remember_top(query, ordered[:REFERENCE_DEPTH])
 

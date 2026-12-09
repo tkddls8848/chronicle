@@ -82,6 +82,24 @@ def test_lexical_matches_dense_scan_including_unrounded_scores(monkeypatch, tmp_
             assert not any("json_extract" in s for s in statements)
 
 
+@pytest.mark.parametrize("scores,strengths,limit", [
+    # BM25 동점·최종 점수 동점이 섞여도 코퍼스 순서로 가른다.
+    ([3.0, 3.0, 2.0, 2.0, 1.0, 1.0, 0.5], [0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0], 3),
+    # 덮임이 낮은 상위 BM25를 덮임이 높은 하위 BM25가 넘는다(끊는 지점보다 뒤의 후보가 들어온다).
+    ([10.0, 9.0, 8.0, 3.0, 2.5, 2.4, 0.1], [0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], 4),
+    # 최종 점수가 BM25와 같은 후보(덮임 1)는 끊는 기준과 동점이어도 빠지지 않는다.
+    ([2.0, 1.0, 1.0, 1.0, 1.0], [1.0, 0.0, 1.0, 1.0, 1.0], 2),
+    ([float(i % 7) + 0.25 for i in range(60)], [((i * 37) % 11) / 10 for i in range(60)], 10),
+])
+def test_top_by_coverage_equals_full_sort_prefix(scores, strengths, limit):
+    from backend.search.lexical_retriever import top_by_coverage
+
+    matched = list(range(len(scores)))
+    score_of = dict(enumerate(scores))
+    expected = sorted(matched, key=lambda i: scores[i] * (0.2 + 0.8 * strengths[i]), reverse=True)[:limit]
+    assert top_by_coverage(matched, score_of, strengths.__getitem__, limit) == expected
+
+
 def test_topic_field_cache_reuses_loaded_records_and_resets_on_reload(monkeypatch):
     from backend.search import lexical_retriever as lexical, relevance
 
@@ -136,6 +154,30 @@ def test_topic_ratio_is_reused_within_evidence_but_not_for_unseen_metadata():
     assert coverage.ratio(dict(api_id="2", title="기관_quartz")) > 0
     assert coverage.ratio(dict(api_id="2", title="기관_unused")) == 0
     assert TopicCoverage([], [row]).strength(row) == 0
+
+
+@pytest.mark.parametrize("topics,evidence", [
+    # 제목·키워드에 있으면 세고, 설명에만 있으면 세지 않는다. 한 문서에 두 번 나와도 한 번이다.
+    (["quartz", "amber", "없는말"], [dict(api_id="1", title="quartz quartz"), dict(api_id="2", keywords="amber"),
+                                    dict(api_id="3", description="quartz amber"), dict(api_id="4", title="amberquartz")]),
+    # 같은 ID의 근거가 여럿이면 ID 하나로 센다. 정규식 특수문자·빈 주제어도 문자 그대로 센다.
+    (["a.b", "(x", "", "기관"], [dict(api_id="1", title="a.b"), dict(api_id="1", keywords="(x"),
+                                dict(api_id="2", title="axb 기관"), dict(api_id="3", title="기관")]),
+])
+def test_topic_weights_count_documents_whose_title_or_keywords_hold_the_topic(topics, evidence):
+    import math
+
+    from backend.search.relevance import TopicCoverage
+
+    coverage = TopicCoverage(topics, evidence)
+    groups: dict[str, list] = {}
+    for item in evidence:
+        groups.setdefault(item["api_id"], []).append(TopicCoverage._fields(item))
+    expected = []
+    for topic in topics:
+        frequency = sum(any(topic in title or topic in keywords for title, keywords, _, _ in texts) for texts in groups.values())
+        expected.append(math.log1p(len(groups) / frequency) if frequency else 0.25)
+    assert coverage.weights == expected
 
 
 @pytest.mark.parametrize("evidence", [[], [

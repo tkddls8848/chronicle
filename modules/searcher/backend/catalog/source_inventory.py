@@ -8,6 +8,7 @@ the folder is. crawler assigns every API ID to exactly one source, so an API ID
 is unique across folders.
 """
 
+from functools import lru_cache
 from pathlib import Path
 
 from ..core import config
@@ -23,9 +24,15 @@ def source_of(path: Path) -> str:
     """The source whose folder holds ``path``. Empty when it is outside all of them."""
     resolved = Path(path).resolve()
     for source, directory in source_dirs().items():
-        if directory.resolve() in resolved.parents:
+        if _resolved_dir(str(directory)) in resolved.parents:
             return source
     return ""
+
+
+@lru_cache(maxsize=64)
+def _resolved_dir(directory: str) -> Path:
+    # 원천 폴더는 몇 개뿐이고 실행 중 바뀌지 않는다. 결과 카드마다 다시 풀면 질의당 수십 ms가 든다.
+    return Path(directory).resolve()
 
 
 def build_flat_file_index() -> dict[str, Path]:
